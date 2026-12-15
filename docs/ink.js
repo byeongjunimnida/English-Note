@@ -1,7 +1,7 @@
 "use strict";
 // 펜 필기 칸. 종이(paper) 위에 캔버스를 덮고, data.strokes에 획을 저장한다.
 // pen: { tool, penColor, hlColor, width } 현재 도구 상태
-window.makeInk = ({ pen, paperWidth, zoom, onCommit, onLocked }) => {
+window.makeInk = ({ pen, paperWidth, zoom, onCommit }) => {
   const drawStroke = (ctx, s) => {
     const p = s.p, n = p.length / 3, w = s.w || 1;
     ctx.save();
@@ -52,7 +52,6 @@ window.makeInk = ({ pen, paperWidth, zoom, onCommit, onLocked }) => {
     constructor(paper, data, onChange) {
       this.paper = paper; this.data = data; this.onChange = onChange;
       this.undo = []; this.redo = []; this.active = null; this.frame = 0;
-      this.locked = null;                      // 처음 해석을 볼 때 보여 줄 획
       this.fit = document.createElement("div"); this.fit.className = "fit"; this.fit.append(paper);
       this.base = document.createElement("canvas");
       this.live = document.createElement("canvas"); this.live.className = "live";
@@ -75,8 +74,9 @@ window.makeInk = ({ pen, paperWidth, zoom, onCommit, onLocked }) => {
       this.paper.style.transform = `scale(${sc})`;
       this.fit.style.height = h * sc + 2 + "px";
       this.px = Math.min(3, Math.max(1, Math.min(2, sc * devicePixelRatio) * zoom()));
+      this.base.width = Math.round(paperWidth * this.px); this.base.height = Math.round(h * this.px);
+      this.live.width = this.live.height = 1;  // 쓰는 중인 획을 그릴 자리. 종이가 많아도 가볍게, 펜을 댈 때 키운다
       for (const c of [this.base, this.live]) {
-        c.width = Math.round(paperWidth * this.px); c.height = Math.round(h * this.px);
         c.style.width = paperWidth + "px"; c.style.height = h + "px";
       }
       this.draw();
@@ -86,7 +86,7 @@ window.makeInk = ({ pen, paperWidth, zoom, onCommit, onLocked }) => {
       ctx.setTransform(this.px, 0, 0, this.px, 0, 0);
     }
     draw() {
-      const list = this.locked || this.data.strokes;
+      const list = this.data.strokes;
       this.wipe(this.bctx);
       for (const s of list) if (s.t === "hl") drawStroke(this.bctx, s);
       for (const s of list) if (s.t !== "hl") drawStroke(this.bctx, s);
@@ -104,13 +104,13 @@ window.makeInk = ({ pen, paperWidth, zoom, onCommit, onLocked }) => {
     down(e) {
       const ok = e.pointerType === "pen" || (e.pointerType === "mouse" && e.button === 0);
       if (!ok || this.active || pen.tool === "type") return;
-      if (this.locked) { onLocked(); return; }
       e.preventDefault();
       try { this.live.setPointerCapture(e.pointerId); } catch { /* 포인터가 이미 끝난 경우 */ }
       // S펜 버튼을 누르고 있으면 잠시 지우개가 된다
       const erasing = pen.tool === "erase" || (e.pointerType === "pen" && (e.buttons & 34) !== 0);
       const [x, y, pr] = this.point(e), hl = pen.tool === "hl";
       this.active = { id: e.pointerId, erasing, before: this.data.strokes };
+      if (this.live.width !== this.base.width) { this.live.width = this.base.width; this.live.height = this.base.height; }
       if (erasing) this.erase(x, y);
       else { this.active.s = { t: hl ? "hl" : "pen", c: hl ? pen.hlColor : pen.penColor, w: pen.width, p: [x, y, pr] }; this.paint(); }
     }
@@ -142,7 +142,7 @@ window.makeInk = ({ pen, paperWidth, zoom, onCommit, onLocked }) => {
     }
     commit() { this.onChange(); onCommit(this); }
     step(from, to) {
-      if (!from.length || this.active || this.locked) return;
+      if (!from.length || this.active) return;
       to.push(this.data.strokes); this.data.strokes = from.pop();
       this.draw(); this.commit();
     }

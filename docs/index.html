@@ -21,35 +21,46 @@
   <div id="docTitle" class="doc"></div>
   <div class="side right">
     <span id="saved" class="saved" role="status"></span>
-    <button id="menuBtn" type="button" class="plain icon" aria-label="백업"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    <button id="menuBtn" type="button" class="plain icon" aria-label="메뉴"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
 </header>
 <nav class="tabs" id="steps" aria-label="공부 순서"></nav>
 <div class="tools" id="tools" role="toolbar" aria-label="필기 도구">
-  <button type="button" class="icon" data-tool="hl" aria-label="형광펜"><svg viewBox="0 0 24 24"><path d="M9 14l-2.5 2.5V19H10l1.5-1.5M9 14l7.5-9 3.5 3.5-8.5 8M9 14l2.5 3M4 22h16"/></svg></button>
   <button type="button" class="icon" data-tool="pen" aria-label="펜"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.8L16.5 4a1.8 1.8 0 0 1 2.6 0l.9.9a1.8 1.8 0 0 1 0 2.6L8.8 18.8 4 20zM14.5 6l3.5 3.5"/></svg></button>
+  <button type="button" class="icon" data-tool="hl" aria-label="형광펜"><svg viewBox="0 0 24 24"><path d="M9 14l-2.5 2.5V19H10l1.5-1.5M9 14l7.5-9 3.5 3.5-8.5 8M9 14l2.5 3M4 22h16"/></svg></button>
   <button type="button" class="icon" data-tool="erase" aria-label="지우개"><svg viewBox="0 0 24 24"><path d="M8.5 19.5l-4.3-4.3a1.5 1.5 0 0 1 0-2.2l8.6-8.6a1.5 1.5 0 0 1 2.2 0l4.8 4.8a1.5 1.5 0 0 1 0 2.2l-8.1 8.1zM8.5 8.7l7 7M8.5 19.5H20"/></svg></button>
   <button type="button" class="icon" data-tool="type" aria-label="타이핑"><svg viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" class="icon" id="undo" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+  <button type="button" class="icon" id="redo" aria-label="다시하기"><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
   <span class="sep"></span>
   <span id="colors" class="group"></span>
   <span class="sep"></span>
   <span id="widths" class="group"></span>
   <span class="grow"></span>
   <button type="button" class="icon" id="lock" aria-label="확대 크기 잠금" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6z"/><path class="open" d="M8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2"/><path class="shut" d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button>
-  <button type="button" class="icon" id="undo" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
-  <button type="button" class="icon" id="redo" aria-label="다시하기"><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
 </div>
 </div>
 <main id="main"></main>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="menu">
-  <h2>백업</h2>
-  <p>기록은 이 기기의 브라우저 안에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업하세요.</p>
-  <p id="backupInfo"></p>
-  <div class="stack">
-    <button type="button" id="export">백업 파일 내보내기</button>
-    <label class="filebtn">백업 파일 불러오기<input type="file" id="import" accept=".json,application/json"></label>
+  <div id="docMenu">
+    <h2>이 문서</h2>
+    <p>형광펜, 필기, 요약, 해석, 배운 점을 지우고 처음 상태로 돌립니다. 담아 둔 새 문장은 문장 복습에 그대로 남습니다.</p>
+    <div class="stack">
+      <button type="button" id="wipeAsk" class="bad">이 문서 기록 지우기</button>
+      <div id="wipeSure" class="stack"><b>정말 지울까요? 되돌릴 수 없습니다.</b><button type="button" id="wipe" class="bad" aria-pressed="true">지우기</button></div>
+    </div>
+  </div>
+  <div id="backupMenu">
+    <h2>백업</h2>
+    <p>기록은 이 기기의 브라우저 안에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업하세요.</p>
+    <p id="backupInfo"></p>
+    <div class="stack">
+      <button type="button" id="export">백업 파일 내보내기</button>
+      <label class="filebtn">백업 파일 불러오기<input type="file" id="import" accept=".json,application/json"></label>
+    </div>
   </div>
   <form method="dialog"><button>닫기</button></form>
 </dialog>

@@ -3,11 +3,10 @@
   const PASSAGES = window.PASSAGES;
   const PEN = [["검정", "#1d2433"], ["파랑", "#1f4fbf"], ["빨강", "#c62f2f"]];
   const HL = [["헷갈림", "#ffd21f"], ["중요함", "#58cf7c"]];
-  const WIDTHS = [["가늘게", 0.65], ["보통", 1], ["굵게", 1.5]];
+  const WIDTHS = ["가늘게", "보통", "굵게"], SIZE = { pen: [1, 1.5, 2.2], hl: [0.65, 1, 1.5] };
   const COVERS = { 심리: "#5a63b8", 우주: "#263252", 경제: "#2e7d62", 범죄: "#a8443c", AI: "#b9741a",
     생물: "#4d7f3a", 역사: "#7a5636", 환경: "#1f7a80", "몸과 뇌": "#a8486f", 언어: "#46698f", 예술: "#7d4a94", 사회: "#5c6470" };
-  const STEPS = [["review", "문장 복습"], ["read", "읽기"], ["recall", "가리고 설명"], ["focus", "집중 학습"], ["reread", "다시 읽기"], ["cards", "새 문장"]];
-  const CAUSES = ["안 막힘", "단어", "문장 구조", "논리", "배경지식"];
+  const STEPS = [["review", "문장 복습"], ["read", "읽기"], ["focus", "집중 학습"], ["reread", "다시 읽기"], ["cards", "새 문장"]];
   const GAPS = [1, 3, 7, 14, 30];              // 맞힐 때마다 늘어나는 복습 간격(일)
   const MAX = 100;                             // 하루에 복습할 문장 수
 
@@ -20,9 +19,8 @@
   };
   const ICONS = {
     next: "M9 5l7 7-7 7", check: "M5 12.5l4.5 4.5L19 7.5", close: "M6.5 6.5l11 11M17.5 6.5l-11 11", half: "M6 12h12",
-    bulb: "M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-.8 1.2-.8 3H9.3c0-1.8-.2-2.5-.8-3z",
     eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z",
-    back: "M4 5v5h5M4.6 10a8 8 0 1 1-.6 4", plus: "M12 5v14M5 12h14"
+    plus: "M12 5v14M5 12h14"
   };
   const icon = (name) => {
     const ns = "http://www.w3.org/2000/svg", v = document.createElementNS(ns, "svg"), d = document.createElementNS(ns, "path");
@@ -114,16 +112,17 @@
   window.addEventListener("pagehide", flush);
 
   const pad = () => ({ strokes: [], text: "" });
-  const blank = (id) => ({ id, step: "read", read: pad(), marks: { hard: [], key: [] }, recall: pad(), checked: false, points: {}, picks: [], manual: false, focus: {}, doneOn: null, updatedAt: 0 });
+  const blank = (id) => ({ id, step: "read", read: pad(), marks: { hard: [], key: [] }, recall: pad(), focus: {}, doneOn: null, updatedAt: 0 });
+  const fix = (s) => { if (s.step === "recall") s.step = "focus"; return s; };   // 없어진 '가리고 설명' 단계의 기록
   const wrote = (p) => p.strokes.length > 0 || p.text.trim() !== "";
 
   // 필기 도구
-  const pen = { tool: "hl", penColor: PEN[0][1], hlColor: HL[0][1], width: 1 };
-  let writeTool = "pen", pads = [], lastPad = null;
+  const pen = { tool: "hl", penColor: PEN[0][1], hlColor: HL[0][1], step: 1, width: 1 };   // step: 고른 굵기가 몇 번째인지
+  let writeTool = "pen", readTool = "pen", pads = [], lastPad = null;
+  let summing = false;                         // 읽기 화면에서 요약 칸을 펴 두었는지
   const Ink = window.makeInk({
     pen, paperWidth: 1100, zoom: () => zoom,
-    onCommit: (ink) => { lastPad = ink; drawTools(); },
-    onLocked: () => toast("처음 해석은 보기만 할 수 있어요.")
+    onCommit: (ink) => { lastPad = ink; drawTools(); }
   });
   const ink = (paper, data, onChange) => { const i = new Ink(paper, data, onChange); pads.push(i); return i; };
   const layoutAll = () => pads.forEach((p) => p.layout());
@@ -136,12 +135,12 @@
     else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); $("redo").click(); }
   });
   const drawTools = () => {
-    const inks = ["read", "recall", "focus"].includes(view);
+    const inks = ["read", "focus"].includes(view);
     $("tools").hidden = !isNote(view);
     $("tools").classList.toggle("bare", !inks);   // 펜이 없는 화면에는 잠금만 남긴다
     document.body.classList.toggle("typing", inks && pen.tool === "type");
     for (const b of $("tools").querySelectorAll("[data-tool]")) {
-      b.hidden = b.dataset.tool === (view === "read" ? "type" : "hl");
+      b.hidden = view === "read" ? b.dataset.tool === "type" && !summing : b.dataset.tool === "hl";
       b.setAttribute("aria-pressed", b.dataset.tool === pen.tool);
     }
     const key = pen.tool === "hl" ? "hlColor" : "penColor";
@@ -153,11 +152,12 @@
       b.setAttribute("aria-pressed", c === pen[key]);
       return b;
     }));
-    $("widths").replaceChildren(...(set.length ? WIDTHS : []).map(([name, v]) => {
-      const b = btn("", () => { pen.width = v; drawTools(); });
+    $("widths").replaceChildren(...(set.length ? WIDTHS : []).map((name, i) => {
+      const v = SIZE[pen.tool][i], b = btn("", () => { pen.step = i; drawTools(); });
+      if (i === pen.step) pen.width = v;
       b.setAttribute("aria-label", name);
       b.style.setProperty("--h", (pen.tool === "hl" ? 9 : 4) * v + "px");
-      b.setAttribute("aria-pressed", v === pen.width);
+      b.setAttribute("aria-pressed", i === pen.step);
       return b;
     }));
     $("undo").disabled = !lastPad || !lastPad.undo.length;
@@ -167,7 +167,9 @@
     const b = e.target.closest("[data-tool]");
     if (!b) return;
     pen.tool = b.dataset.tool;
-    if (view !== "read" && pen.tool !== "erase") writeTool = pen.tool;
+    if (pen.tool === "erase") { drawTools(); return; }
+    if (view !== "read") writeTool = pen.tool;
+    else if (pen.tool !== "type") readTool = pen.tool;
     drawTools();
   });
 
@@ -356,72 +358,58 @@
     w.append(...head("통째로 읽기", "먼저 펜 없이 끝까지 읽어 보세요. 그다음 헷갈리는 곳은 노랑, 중요한 곳은 초록으로 칠합니다. 메모는 자유입니다."));
     const pad = ink(el("article", "paper passage", el("h2", "", P.title), passageText(true)), S.read,
       () => { S.marks = findMarks(pad); changed(); });
-    w.append(pad.fit);
-  };
-
-  // 3. 가리고 설명
-  const viewRecall = (w) => {
-    w.append(...head("안 보고 대충 설명하기", "무슨 이야기였는지, 왜 그런지, 결론은 무엇인지 3~5문장으로 써 보세요. 한국어도 괜찮습니다."));
-    w.append(ink(el("article", "paper", textArea("area big", "내 설명", S.recall)), S.recall, changed).fit);
-    if (!S.checked) {
-      w.append(foot(btn("핵심과 비교하기", () => {
-        if (!wrote(S.recall)) { toast("한 문장이라도 먼저 적어 주세요."); return; }
-        S.checked = true; changed(); render(true);
-      }, "primary", "next")));
-      return;
-    }
-    const box = el("section", "block", el("h2", "", "내 설명에 들어 있나요?"), el("p", "lead", "빠졌거나 다르게 이해한 내용은 집중 학습으로 이어집니다."));
-    P.points.forEach(([text], i) => {
-      const set = (v) => { S.points[i] = v; changed(); paint(); };
-      const yes = btn("들어 있음", () => set(true), "good", "check"), no = btn("빠짐·다름", () => set(false), "bad", "close");
-      const paint = () => { yes.setAttribute("aria-pressed", S.points[i] === true); no.setAttribute("aria-pressed", S.points[i] === false); };
-      paint();
-      box.append(el("div", "line", el("p", "", text), el("div", "pair", yes, no)));
-    });
-    w.append(box);
-  };
-
-  // 4. 집중 학습
-  const gaps = () => P.points.filter((_, i) => S.points[i] === false).map(([, s]) => s);
-  const reason = (n) => {
-    const miss = gaps().includes(n), hard = S.marks.hard.includes(n);
-    return hard && miss ? "내가 헷갈린 문장이고, 설명에서도 빠졌어요" : hard ? "내가 헷갈린다고 표시했어요"
-      : miss ? "표시하지 않았지만 설명에서 빠졌어요" : P.hard.includes(n) ? "헷갈리기 쉬운 문장이에요" : "직접 골랐어요";
-  };
-  const autoPick = () => {                     // 내가 칠한 문장 3개 + 설명에서 빠진 문장 2개
-    if (S.manual || S.picks.some((n) => S.focus[n] && (wrote(S.focus[n]) || S.focus[n].stage))) return;
-    const pick = S.marks.hard.slice(0, 3);
-    const add = (list, max) => { for (const n of list) if (max > 0 && !pick.includes(n)) { pick.push(n); max--; } };
-    add(gaps(), 2);
-    if (pick.length < 2) add(P.hard, 2 - pick.length);
-    S.picks = pick.sort((a, b) => a - b);
-  };
-  const viewFocus = (w) => {
-    autoPick();
-    w.append(...head("고른 문장만 자세히", "끊어 읽고 해석을 적은 뒤 힌트를 보세요. 다시 고친 다음 정답을 확인합니다."));
-    w.append(el("div", "chips", "공부할 문장", ...P.sentences.map((_, i) => {
-      const n = i + 1, on = S.picks.includes(n), b = btn(String(n), () => {
-        S.manual = true;
-        S.picks = on ? S.picks.filter((x) => x !== n) : [...S.picks, n].sort((a, c) => a - c);
-        changed(); render(true);
-      });
-      b.className = "dot"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `${n}번 문장`);
-      return b;
-    })));
-    for (const n of S.picks) w.append(focusCard(n));
-  };
-  const focusCard = (n) => {
-    const [en, hint, ko, why, tag, words] = P.sentences[n - 1];
-    const F = S.focus[n] ||= { ...pad(), stage: 0, first: null, cause: null };
-    const line = el("p", "en", plain(en)); line.lang = "en";
-    const area = textArea("area", `${n}번 해석`, F), ta = area.firstChild;
-    const sheet = ink(el("article", "paper", line, area), F, changed);
-    const more = el("div", "answer");
+    // 요약: 지문 아래에서 펴고 접는다
+    const box = el("section", "sum");
+    let sheet;
     const paint = () => {
+      b.lastChild.textContent = summing ? "요약 접기" : "요약하기";
+      if (!summing) { box.replaceChildren(); return; }
+      sheet ||= ink(el("article", "paper", textArea("area long", "내 요약", S.recall)), S.recall, changed);
+      box.replaceChildren(...head("내 요약", "무슨 이야기였는지, 왜 그런지, 결론은 무엇인지 적어 보세요. 한국어도 괜찮습니다."), sheet.fit);
+      sheet.layout();
+    };
+    const b = btn("요약하기", () => {
+      summing = !summing;
+      pen.tool = summing ? writeTool : readTool;
+      paint(); drawTools();
+      if (summing) box.scrollIntoView({ behavior: "smooth" });
+    }, "primary");
+    w.append(pad.fit, foot(b), box);
+    paint();
+  };
+
+  // 3. 집중 학습
+  const reason = (n) => S.marks.hard.includes(n) ? "내가 헷갈린다고 표시했어요" : S.marks.key.includes(n) ? "내가 중요하다고 표시했어요"
+    : P.hard.includes(n) ? "헷갈리기 쉬운 문장이에요" : "";
+  const viewFocus = (w) => {
+    w.append(...head("한 문장씩 자세히", "끊어 읽고 해석을 적은 뒤 정답을 확인하세요. 다르게 이해한 곳은 빨간 펜으로 고칩니다."));
+    const row = el("div", "chips", "문장 바로 가기"), list = P.sentences.map((_, i) => {
+      const n = i + 1, b = btn(String(n), () => card.scrollIntoView({ behavior: "smooth" }));
+      const seen = () => {                     // 정답까지 본 문장은 검게 채운다
+        const on = S.focus[n]?.stage === 2;
+        b.classList.toggle("on", on); b.setAttribute("aria-label", `${n}번 문장${on ? ", 정답 확인함" : ""}`);
+      };
+      const card = focusCard(n, seen);
+      b.className = "dot"; seen(); row.append(b);
+      return card;
+    });
+    w.append(row, ...list);
+  };
+  const focusCard = (n, onSeen) => {
+    const [en, , ko, why, tag, words] = P.sentences[n - 1];
+    const F = S.focus[n] ||= { ...pad(), stage: 0 };
+    F.note ||= pad();
+    const line = el("p", "en", plain(en)); line.lang = "en";
+    const area = textArea("area", `${n}번 해석`, F);
+    const sheet = ink(el("article", "paper", line, area), F, changed);
+    const note = ink(el("div", "paper note", textArea("area", `${n}번 배운 점`, F.note)), F.note, changed);
+    const more = el("div", "answer");
+    let folded = false;                        // 본 정답을 접어 두었는지
+    const paint = () => {
+      const open = F.stage === 2 && !folded;
       more.replaceChildren();
       const row = (name, cls, ...text) => more.append(el("div", "row " + cls, el("b", "", name), el("p", "", ...text)));
-      if (F.stage >= 1) row("힌트", F.stage > 1 ? "past" : "", hint);
-      if (F.stage >= 2) {
+      if (open) {
         row("끊어 읽기", "cut", ...en.split(" / ").flatMap((t, i) => i ? [el("i", "", " / "), t] : [t]));
         row("단어", "words", ...words.split(" · ").map((w) => {
           const at = w.search(/(?<= )(?=[~(]|\S*[가-힣])/);   // 여기부터 한국어 뜻
@@ -429,35 +417,24 @@
         }));
         row("해석", "main", ko);
         row("구조", "", el("span", "label", tag), why);
+        more.append(el("div", "row", el("b", "", "배운 점"), note.fit));
+        note.layout();
       }
-      const acts = el("div", "chips");
-      if (F.stage === 0) acts.append(btn("힌트 보기", () => {
+      more.append(el("div", "chips", open ? btn("접기", () => { folded = true; paint(); }) : btn("정답과 이유 보기", () => {
         if (!wrote(F)) { toast("먼저 표시하거나 해석을 적어 주세요."); return; }
-        F.first = { strokes: F.strokes, text: F.text }; F.stage = 1;
-        pen.penColor = PEN[2][1]; changed(); paint(); drawTools();
-        toast("힌트를 보고 빨간 펜으로 고쳐 보세요.");
-      }, "primary", "bulb"));
-      if (F.stage === 1) acts.append(btn("정답과 이유 보기", () => { F.stage = 2; changed(); paint(); }, "primary", "eye"));
-      if (F.first) acts.append(btn(sheet.locked ? "지금 해석 보기" : "처음 해석 보기", () => {
-        sheet.locked = sheet.locked ? null : F.first.strokes;
-        ta.value = sheet.locked ? F.first.text : F.text; ta.readOnly = !!sheet.locked;
-        sheet.draw(); paint();
-      }, "", "back"));
-      if (F.stage === 2) {
-        const why = el("div", "chips");
-        for (const c of CAUSES) {
-          const b = btn(c, () => { F.cause = c; changed(); paint(); }, "tag");
-          b.setAttribute("aria-pressed", F.cause === c); why.append(b);
+        folded = false;
+        if (F.stage < 2) {                     // 처음 볼 때는 고쳐 쓰기 좋게 빨간 펜으로 바꾼다
+          F.stage = 2; pen.penColor = PEN[2][1]; changed(); drawTools(); onSeen();
+          toast("다르게 이해한 곳을 빨간 펜으로 고쳐 보세요.");
         }
-        more.append(el("div", "row cause", el("b", "", "막힌 이유"), why));
-      }
-      more.append(acts);
+        paint();
+      }, "primary", "eye")));
     };
     paint();
     return el("section", "focus", el("header", "", el("b", "", `${n}번 문장`), el("span", "why", reason(n))), sheet.fit, more);
   };
 
-  // 5. 다시 읽기
+  // 4. 다시 읽기
   const viewReread = (w) => {
     w.append(...head("번역하지 않고 다시 읽기", "한국어로 옮기지 말고 영어 순서대로 내용을 떠올리며 끝까지 읽어 보세요."));
     const all = el("section", "block", el("h2", "", "전체 해석"), ...P.sentences.map((s) => el("p", "", s[2])));
@@ -466,7 +443,7 @@
     w.append(el("article", "block clean", passageText(false)), foot(b), all);
   };
 
-  // 6. 새 문장
+  // 5. 새 문장
   const viewCards = (w) => {
     const every = P.cards.map(([en, ko], i) => ({ id: `${P.id}/${i}`, en, ko }));
     const mine = every.filter((c) => cards.has(c.id)), backlog = due().all;
@@ -489,7 +466,7 @@
   };
 
   // 화면 이동
-  const VIEWS = { home: viewHome, all: viewAll, topic: viewTopic, review: viewReview, read: viewRead, recall: viewRecall, focus: viewFocus, reread: viewReread, cards: viewCards };
+  const VIEWS = { home: viewHome, all: viewAll, topic: viewTopic, review: viewReview, read: viewRead, focus: viewFocus, reread: viewReread, cards: viewCards };
   const isNote = (v) => v !== "review" && STEPS.some(([k]) => k === v);
   const parent = () => isNote(view) ? from : view === "topic" ? "all" : "home";
   const header = () => {
@@ -609,8 +586,8 @@
     holdBack();
     if (step === "review") turn = null;
     else if (isNote(step) && S.step !== step) { S.step = step; if (S.updatedAt) queue("sessions", S.id, S); }
-    pen.tool = step === "read" ? "hl" : writeTool;
-    if (step === "recall") pen.penColor = PEN[0][1];
+    pen.tool = step === "read" ? readTool : writeTool;
+    if (step === "read") { summing = wrote(S.recall); pen.penColor = PEN[0][1]; }
     render();
     refresh();
   };
@@ -629,16 +606,31 @@
     await flush();
     render(true);
     const run = header();
-    if (Date.now() - (meta.lastBackup || meta.firstUse) > 7 * 864e5) { openMenu(); toast("마지막 백업이 7일을 넘었어요. 파일로 내보내 두세요.", 5000); }
+    if (Date.now() - (meta.lastBackup || meta.firstUse) > 7 * 864e5) toast("오늘 공부 완료! 마지막 백업이 7일을 넘었어요. 첫 화면의 ⋯에서 내보내 두세요.", 6000);
     else toast(`${msg} 오늘 공부 완료, ${run}일 연속입니다.`);
   };
 
-  // 백업·설정
+  // 메뉴: 문서 안에서는 그 문서의 기록 지우기, 그 밖에서는 백업
   const openMenu = () => {
+    const inNote = isNote(view);
+    $("docMenu").hidden = !inNote; $("backupMenu").hidden = inNote;
+    $("wipeAsk").hidden = false; $("wipeSure").hidden = true;
+    $("wipeAsk").disabled = !sessions.has(P.id);
     $("backupInfo").textContent = meta.lastBackup ? "마지막 백업: " + new Date(meta.lastBackup).toLocaleString("ko-KR") : "아직 백업한 적이 없습니다.";
     $("menu").showModal();
   };
   $("menuBtn").onclick = openMenu;
+  $("wipeAsk").onclick = () => { $("wipeAsk").hidden = true; $("wipeSure").hidden = false; };
+  $("wipe").onclick = async () => {
+    await flush();                             // 저장 중이던 것이 지운 뒤에 다시 쓰이지 않게 먼저 끝낸다
+    try { await tx("sessions", "readwrite", (o) => o.delete(P.id)); }
+    catch (e) { console.error(e); toast("지우지 못했습니다. 다시 시도해 주세요."); return; }
+    pending.delete("sessions/" + P.id); sessions.delete(P.id);
+    S = blank(P.id); lastPad = null;
+    $("menu").close();
+    go("read");
+    toast("이 문서의 기록을 지웠습니다.");
+  };
   $("export").onclick = async () => {
     await flush();
     const data = { app: "english-note", version: 2, exportedAt: Date.now(), days: meta.days, sessions: [...sessions.values()], cards: [...cards.values()] };
@@ -657,10 +649,10 @@
     isObj(s) && ["pen", "hl"].includes(s.t) && /^#[0-9a-f]{6}$/i.test(s.c) && (s.w === undefined || Number.isFinite(s.w)) && Array.isArray(s.p) && s.p.length >= 3 && s.p.length % 3 === 0 && s.p.every(Number.isFinite));
   const okNums = (max, a) => Array.isArray(a) && a.every((n) => Number.isInteger(n) && n >= 1 && n <= max);
   const okSession = (s) => {
-    const p = isObj(s) && PASSAGES.find((x) => x.id === s.id), n = p && p.sentences.length;
+    const p = isObj(s) && PASSAGES.find((x) => x.id === fix(s).id), n = p && p.sentences.length;
     return !!p && STEPS.some(([k]) => k !== "review" && k === s.step) && okPad(s.read) && okPad(s.recall) && isObj(s.marks) && okNums(n, s.marks.hard) && okNums(n, s.marks.key) &&
-      okNums(n, s.picks) && isObj(s.points) && isObj(s.focus) && Number.isFinite(s.updatedAt) &&
-      Object.values(s.focus).every((f) => okPad(f) && [0, 1, 2].includes(f.stage) && (f.first === null ? f.stage === 0 : okPad(f.first)));
+      isObj(s.focus) && Number.isFinite(s.updatedAt) &&
+      Object.values(s.focus).every((f) => okPad(f) && [0, 1, 2].includes(f.stage) && (f.note === undefined || okPad(f.note)));
   };
   const okCard = (c) => isObj(c) && ["id", "en", "ko"].every((k) => typeof c[k] === "string") && Number.isInteger(c.level) && c.level >= 0 && c.level <= GAPS.length &&
     Number.isInteger(c.lapses) && (c.due === null || isDay(c.due)) && Number.isFinite(c.updatedAt);
@@ -692,7 +684,7 @@
   (async () => {
     try {
       meta = { ...meta, ...(await load("meta", "meta")) };
-      for (const s of await load("sessions")) sessions.set(s.id, s);
+      for (const s of await load("sessions")) sessions.set(s.id, fix(s));
       for (const c of await load("cards")) cards.set(c.id, c);
     } catch (e) { console.error(e); saveState(true); }
     if (!matchMedia("(any-pointer: coarse)").matches) writeTool = "type";
