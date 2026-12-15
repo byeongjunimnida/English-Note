@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff">
 <title>English Note</title>
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="top" id="top">
 <header class="nav">
   <div class="side">
     <button id="back" type="button" class="plain"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>처음</button>
@@ -34,8 +35,10 @@
   <span class="sep"></span>
   <span id="widths" class="group"></span>
   <span class="grow"></span>
+  <button type="button" class="icon" id="lock" aria-label="확대 크기 잠금" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6z"/><path class="open" d="M8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2"/><path class="shut" d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button>
   <button type="button" class="icon" id="undo" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
   <button type="button" class="icon" id="redo" aria-label="다시하기"><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
+</div>
 </div>
 <main id="main"></main>
 <div id="toast" role="status" aria-live="polite"></div>

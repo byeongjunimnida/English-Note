@@ -7,8 +7,8 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; }
-body { display: flex; flex-direction: column; overflow: hidden; background: #fff; color: var(--ink); font: 16px/1.55 var(--ko); }
+html, body { height: 100%; margin: 0; touch-action: pan-x pan-y; }
+body { position: relative; display: flex; flex-direction: column; overflow: hidden; background: #fff; color: var(--ink); font: 16px/1.55 var(--ko); }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* 버튼: 기본은 옅은 회색, 다음으로 가는 버튼만 먹색, 채점은 빨강·노랑·초록 */
 button, .filebtn {
@@ -40,7 +40,9 @@ button.icon { width: 44px; padding: 0; border-radius: 12px; }
 button.icon svg { width: 24px; height: 24px; stroke-width: 1.7; }
 :focus-visible { outline: 3px solid #85858f; outline-offset: 1px; }
 
-/* 위쪽 막대 */
+/* 위쪽 막대. 본문 위에 겹쳐 두어, 올라가고 내려와도 종이는 움직이지 않는다 */
+.top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line); transition: transform .22s ease-out; }
+.top.tucked { transform: translateY(calc(-1 * var(--tuck))); }
 .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; padding: 2px 10px; background: #fff; }
 .side { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .side.right { justify-content: flex-end; }
@@ -49,12 +51,13 @@ button.icon svg { width: 24px; height: 24px; stroke-width: 1.7; }
 .saved { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .saved.bad { color: #fff; background: var(--red); padding: 4px 10px; border-radius: 6px; }
 .tabs { display: flex; gap: 3px; margin: 0 12px 6px; padding: 3px; background: #e9e9ee; border-radius: 13px; }
-body > header, body > nav, body > .tools { flex: none; }
 .tabs button, .tabs button:not(:disabled):hover { flex: 1; min-height: 38px; padding: 0 6px; font-weight: 500; font-size: 15px; background: none; color: var(--muted); border-radius: 10px; }
 .tabs button[aria-current="step"], .tabs button[aria-current="step"]:not(:disabled):hover { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px #0000002b; }
 .tools { display: flex; align-items: center; gap: 4px; padding: 4px 12px; background: #fff; }
 .tools .icon, .tools .icon:not(:disabled):hover { background: none; color: #47474d; }
 .tools .icon[aria-pressed="true"], .tools .icon[aria-pressed="true"]:hover { background: #e4e4ea; color: var(--accent); }
+.tools.bare > :not(.grow, #lock) { display: none; }
+#lock[aria-pressed="true"] .open, #lock[aria-pressed="false"] .shut { display: none; }
 .grow { flex: 1; }
 .sep { width: 1px; height: 26px; margin: 0 8px; background: var(--line); }
 .group { display: inline-flex; gap: 2px; }
@@ -69,8 +72,10 @@ body > header, body > nav, body > .tools { flex: none; }
 #widths button[aria-pressed="true"]::before { background: var(--accent); }
 
 /* 스크롤바 자리를 늘 비워 둔다. 없으면 스크롤바가 생겼다 사라지며 종이 크기가 계속 바뀌어 화면이 떨린다 */
-main { flex: 1; overflow: hidden auto; scrollbar-gutter: stable; background: var(--desk); border-top: 1px solid var(--line); padding: 18px 16px 60px; overscroll-behavior: contain; }
-.wrap { max-width: 1100px; margin: 0 auto; }
+main { flex: 1; overflow: hidden auto; scrollbar-gutter: stable; background: var(--desk); padding: calc(var(--bar, 53px) + 18px) 16px 60px; scroll-padding-top: var(--bar, 53px); overscroll-behavior: contain; }
+main.zoomed { overflow-x: auto; }
+.stage { margin: 0 auto; }
+.wrap { max-width: 1100px; margin: 0 auto; transform-origin: 0 0; }
 h1 { font-size: 20px; line-height: 1.35; margin: 0 0 2px; }
 .lead { margin: 0 0 12px; color: var(--muted); }
 .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }

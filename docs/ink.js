@@ -1,7 +1,7 @@
 "use strict";
 // 펜 필기 칸. 종이(paper) 위에 캔버스를 덮고, data.strokes에 획을 저장한다.
 // pen: { tool, penColor, hlColor, width } 현재 도구 상태
-window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
+window.makeInk = ({ pen, paperWidth, zoom, onStart, onCommit, onLocked }) => {
   const drawStroke = (ctx, s) => {
     const p = s.p, n = p.length / 3, w = s.w || 1;
     ctx.save();
@@ -70,11 +70,11 @@ window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
     }
     layout() {
       if (this.active || !this.fit.isConnected) return;
-      const sc = this.scale = Math.min(this.fit.clientWidth / paperWidth, 1.4);
+      const sc = Math.min(this.fit.clientWidth / paperWidth, 1.4);
       const h = this.paper.offsetHeight;
       this.paper.style.transform = `scale(${sc})`;
       this.fit.style.height = h * sc + 2 + "px";
-      this.px = Math.min(2, Math.max(1, sc * devicePixelRatio));
+      this.px = Math.min(3, Math.max(1, Math.min(2, sc * devicePixelRatio) * zoom()));
       for (const c of [this.base, this.live]) {
         c.width = Math.round(paperWidth * this.px); c.height = Math.round(h * this.px);
         c.style.width = paperWidth + "px"; c.style.height = h + "px";
@@ -91,9 +91,10 @@ window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
       for (const s of list) if (s.t === "hl") drawStroke(this.bctx, s);
       for (const s of list) if (s.t !== "hl") drawStroke(this.bctx, s);
     }
+    ratio() { return this.live.getBoundingClientRect().width / paperWidth; }   // 화면에서 실제로 보이는 배율
     point(e) {
-      const r = this.live.getBoundingClientRect(), f = (v) => Math.round(v * 10) / 10;
-      return [f((e.clientX - r.left) / this.scale), f((e.clientY - r.top) / this.scale),
+      const r = this.live.getBoundingClientRect(), k = this.ratio(), f = (v) => Math.round(v * 10) / 10;
+      return [f((e.clientX - r.left) / k), f((e.clientY - r.top) / k),
         e.pointerType === "pen" && e.pressure ? Math.round(e.pressure * 100) / 100 : 0.5];
     }
     erase(x, y) {
@@ -110,6 +111,7 @@ window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
       const erasing = pen.tool === "erase" || (e.pointerType === "pen" && (e.buttons & 34) !== 0);
       const [x, y, pr] = this.point(e), hl = pen.tool === "hl";
       this.active = { id: e.pointerId, erasing, before: this.data.strokes };
+      onStart();
       if (erasing) this.erase(x, y);
       else { this.active.s = { t: hl ? "hl" : "pen", c: hl ? pen.hlColor : pen.penColor, w: pen.width, p: [x, y, pr] }; this.paint(); }
     }

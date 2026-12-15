@@ -74,6 +74,7 @@
   let saveTimer;
   const saveState = (bad) => {
     $("saved").className = bad ? "saved bad" : "saved";
+    if (bad) tuck(false);                      // 저장 실패는 바로 보여야 한다
     $("saved").textContent = bad ? "저장 안 됨" : "저장됨 ✓ " + new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
   };
   const flush = async () => {
@@ -111,7 +112,8 @@
   const pen = { tool: "hl", penColor: PEN[0][1], hlColor: HL[0][1], width: 1 };
   let writeTool = "pen", pads = [], lastPad = null;
   const Ink = window.makeInk({
-    pen, paperWidth: 1100,
+    pen, paperWidth: 1100, zoom: () => zoom,
+    onStart: () => tuck(true),
     onCommit: (ink) => { lastPad = ink; drawTools(); },
     onLocked: () => toast("처음 해석은 보기만 할 수 있어요.")
   });
@@ -127,7 +129,8 @@
   });
   const drawTools = () => {
     const inks = ["read", "recall", "focus"].includes(view);
-    $("tools").hidden = !inks;
+    $("tools").hidden = !isNote(view);
+    $("tools").classList.toggle("bare", !inks);   // 펜이 없는 화면에는 잠금만 남긴다
     document.body.classList.toggle("typing", inks && pen.tool === "type");
     for (const b of $("tools").querySelectorAll("[data-tool]")) {
       b.hidden = b.dataset.tool === (view === "read" ? "type" : "hl");
@@ -324,7 +327,7 @@
 
   // 2. 읽기
   const findMarks = (pad) => {                 // 형광펜이 지나간 문장 번호를 찾는다
-    const o = pad.paper.getBoundingClientRect(), k = pad.scale;
+    const o = pad.paper.getBoundingClientRect(), k = pad.ratio();
     const spans = [...pad.paper.querySelectorAll("[data-s]")].map((n) => [+n.dataset.s,
       [...n.getClientRects()].map((r) => [(r.left - o.left) / k - 3, (r.top - o.top) / k - 12, (r.right - o.left) / k + 3, (r.bottom - o.top) / k + 12])]);
     const out = { hard: new Set(), key: new Set() };
@@ -499,13 +502,103 @@
     $("streak").textContent = run ? `${run}일 연속` : "";
     return run;
   };
+  // 아래쪽에서 쓰거나 화면을 내리면 제목과 단계 탭을 위로 올리고 필기 도구만 남긴다
+  let hide = 0, lastTop = 0;                   // 올라가는 높이, 마지막으로 본 스크롤 위치
+  const tuck = (up) => $("top").classList.toggle("tucked", up && isNote(view) && $("main").scrollTop > hide);
+  const measureTop = () => {
+    const h = $("top").offsetHeight;
+    hide = $("tools").hidden ? h : $("tools").offsetTop;
+    document.body.style.setProperty("--bar", h + "px");
+    document.body.style.setProperty("--tuck", hide + "px");
+  };
+  $("main").addEventListener("scroll", () => {
+    const y = $("main").scrollTop;
+    if (pinch) { lastTop = y; return; }
+    if (y > hide && Math.abs(y - lastTop) < 24) return;
+    tuck(y > lastTop); lastTop = y;
+  });
+
+  // 노트 화면 확대. 브라우저 확대를 쓰면 도구 줄까지 커지므로 본문만 키운다.
+  // 글자 크기가 아니라 다 그린 화면을 키우는 것이라 줄바꿈과 필기 위치가 달라지지 않는다.
+  let zoom = 1, kept = 1, pinch = null;        // 지금 크기, 잠가 둔 크기, 벌리는 중인 손가락
+  const fitStage = () => {
+    const stage = $("main").firstChild, w = stage && stage.firstChild, on = zoom > 1;
+    if (!w) return;
+    const base = Math.min(1100, $("main").clientWidth - 32);
+    $("main").classList.toggle("zoomed", on);
+    w.style.width = on ? base + "px" : "";
+    w.style.margin = on ? "0" : "";
+    w.style.transform = on ? `scale(${zoom})` : "";
+    stage.style.width = on ? base * zoom + "px" : "";
+    stage.style.height = on ? w.offsetHeight * zoom + "px" : "";
+  };
+  const stageSize = new ResizeObserver(() => { if (zoom > 1) fitStage(); });
+  // (x, y)에 보이던 내용이 (toX, toY)로 오도록 크기를 바꾼다
+  const zoomAt = (z, x, y, toX = x, toY = y) => {
+    const main = $("main"), w = main.firstChild.firstChild, a = w.getBoundingClientRect(), old = zoom;
+    const cx = (x - a.left) / old, cy = (y - a.top) / old;
+    zoom = Math.min(3, Math.max(1, z));
+    fitStage();
+    const b = w.getBoundingClientRect();
+    main.scrollLeft += b.left + cx * zoom - toX; main.scrollTop += b.top + cy * zoom - toY;
+  };
+  const zoomEnd = () => {
+    if (zoom < 1.05) { zoom = 1; fitStage(); }
+    layoutAll();                               // 커진 크기에 맞춰 필기를 또렷하게 다시 그린다
+    toast(Math.round(zoom * 100) + "%", 900);
+  };
+  const locked = () => $("lock").getAttribute("aria-pressed") === "true";
+  $("lock").onclick = () => {
+    $("lock").setAttribute("aria-pressed", !locked());
+    kept = zoom;
+    toast(locked() ? "잠갔어요. 확대되지 않아요." : "잠금을 풀었어요. 두 손가락으로 확대할 수 있어요.");
+  };
+  const fingers = (e) => {
+    const [a, b] = e.touches;
+    return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
+  };
+  const pinchEnd = () => {
+    if (!pinch) return;
+    pinch = null; $("main").style.overflow = "";
+    zoomEnd();
+  };
+  $("main").addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 2) { pinchEnd(); return; }
+    if (!isNote(view) || locked() || pads.some((p) => p.active)) return;
+    pinch = { ...fingers(e), z: zoom };
+    pinch.d0 = Math.max(pinch.d, 1);
+    $("main").style.overflow = "hidden";       // 확대하는 동안 손가락 스크롤이 끼어들지 않게 한다
+  }, { passive: true });
+  $("main").addEventListener("touchmove", (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    const f = fingers(e);
+    zoomAt(pinch.z * f.d / pinch.d0, pinch.x, pinch.y, f.x, f.y);
+    pinch.x = f.x; pinch.y = f.y;
+  }, { passive: false });
+  for (const t of ["touchend", "touchcancel"]) $("main").addEventListener(t, pinchEnd);
+  let wheelTimer;
+  $("main").addEventListener("wheel", (e) => { // PC에서는 Ctrl을 누른 채 휠
+    if (!e.ctrlKey || !isNote(view)) return;
+    e.preventDefault();
+    if (locked()) return;
+    zoomAt(zoom * Math.exp(-e.deltaY / 400), e.clientX, e.clientY);
+    clearTimeout(wheelTimer); wheelTimer = setTimeout(zoomEnd, 200);
+  }, { passive: false });
+
   const render = (keepScroll) => {
+    const left = $("main").scrollLeft;
+    if (!isNote(view)) zoom = 1;
+    else if (!keepScroll) zoom = locked() ? kept : 1;
     const top = $("main").scrollTop, w = el("div", "wrap");
     pads = []; lastPad = null;
     VIEWS[view](w);
-    $("main").replaceChildren(w);
-    header(); drawTools(); layoutAll();
+    $("main").replaceChildren(el("div", "stage", w));
+    stageSize.disconnect(); stageSize.observe(w);
+    header(); drawTools(); measureTop(); fitStage(); layoutAll(); fitStage();
     $("main").scrollTop = keepScroll ? top : 0;
+    $("main").scrollLeft = keepScroll ? left : 0;
+    if (!keepScroll) { tuck(false); lastTop = 0; }
   };
   // 탭의 뒤로 가기를 누르면 앱이 닫히지 않고 한 단계 위로 가게 한다
   let held = false, skip = false;
@@ -614,7 +707,8 @@
     navigator.storage?.persist?.().catch(() => {});
     openPassage(meta.lastPassage);
     go("home");
-    new ResizeObserver(layoutAll).observe($("main"));
+    new ResizeObserver(() => { fitStage(); layoutAll(); }).observe($("main"));
+    new ResizeObserver(measureTop).observe($("top"));
     document.fonts?.ready.then(layoutAll);
     // 개발 중(localhost)에는 저장된 파일 때문에 헷갈리지 않도록 켜지 않는다
     if (location.hostname !== "localhost") navigator.serviceWorker?.register("sw.js").catch(console.error);
