@@ -28,7 +28,6 @@ window.PASSAGES.push(
         "한밤중에 책을 두고 할 수 있는 가장 현명한 일은 책을 덮는 것일지도 모른다.",
         "to do ~ midnight이 thing을 꾸미고, to close it은 보어로 '덮는 것'입니다.", "to부정사", "wise 현명한 · midnight 한밤중"]
     ],
-    hard: [2, 5],
     cards: [
       ["I [stayed up all night].", "나는 밤을 새웠다."],
       ["This is [the very] book I wanted.", "이것이 내가 원하던 바로 그 책이다."],
@@ -70,7 +69,6 @@ window.PASSAGES.push(
         "이 효과는 치유가 약에 무엇이 들어 있느냐뿐 아니라 그것을 어떻게 주느냐에도 달려 있다는 것을 일깨워 준다.",
         "not only on what ~ but also on how …가 짝입니다. remind A that ~은 'A에게 ~을 일깨워 주다'입니다.", "병렬", "remind 일깨워 주다 · healing 치유 · depend on ~에 달려 있다"]
     ],
-    hard: [4, 7],
     cards: [
       ["He eats [nothing but] noodles.", "그는 국수만 먹는다."],
       ["It's just [a matter of] time.", "그것은 시간문제일 뿐이다."],
@@ -112,7 +110,6 @@ window.PASSAGES.push(
         "다른 언어를 배우는 것은 우리말이 무시하게 놓아둔 차이를 알아차리는 것이다.",
         "To learn ~이 주어, to notice ~가 보어입니다. our own (tongue)이고 tongue은 '언어'입니다.", "to부정사", "tongue 언어 · distinction 차이 · ignore 무시하다"]
     ],
-    hard: [5, 7],
     cards: [
       ["I can't [tell the twins apart].", "나는 그 쌍둥이를 구별하지 못한다."],
       ["I [had no trouble finding] the house.", "나는 그 집을 찾는 데 어려움이 없었다."],
@@ -154,7 +151,6 @@ window.PASSAGES.push(
         "누군가 그 언어로 잘 자라고 말할 이유가 있는 한, 그 언어는 살아 있다.",
         "as long as는 '~하는 한'입니다. it은 the language이고 in it은 '그 언어로'입니다.", "접속사의 여러 뜻", "as long as ~하는 한 · reason 이유"]
     ],
-    hard: [5, 7],
     cards: [
       ["Please [pass this on to] your friends.", "이것을 친구들에게 전해 줘."],
       ["I [rarely] eat breakfast.", "나는 아침을 거의 먹지 않는다."],
@@ -196,7 +192,6 @@ window.PASSAGES.push(
         "그렇지만 가장 좋을 때, 슬픈 노래는 조용한 마법을 부려 혼자만의 아픔을 함께 나누는 것으로 바꾼다.",
         "it은 a sad song입니다. turning ~은 그 마법의 내용을 풀어 줍니다. shared가 something을 꾸밉니다.", "분사구문", "perform 해내다 · private 혼자만의 · ache 아픔"]
     ],
-    hard: [3, 6],
     cards: [
       ["She [went out of her way to] help me.", "그 사람은 일부러 애써 나를 도와주었다."],
       ["That movie [made me cry].", "그 영화는 나를 울렸다."],
@@ -238,7 +233,6 @@ window.PASSAGES.push(
         "그렇다면 위조범이 훔치는 것은 아름다움이 아니라 공로이다.",
         "What the forger steals가 주어입니다. credit은 '해낸 일에 대한 인정, 공로'입니다.", "what절 주어", "forger 위조범 · credit 공로"]
     ],
-    hard: [3, 7],
     cards: [
       ["I don't like it [at all].", "나는 그것을 전혀 좋아하지 않는다."],
       ["[Not a single] person came.", "단 한 사람도 오지 않았다."],
@@ -280,7 +274,6 @@ window.PASSAGES.push(
         "알고 보면 기다리는 시간을 줄이는 것은 그것을 낫게 하는 한 가지 방법일 뿐이며, 언제나 가장 좋은 방법인 것도 아니다.",
         "Shortening a wait is only one way to improve it이 뼈대입니다. not always는 '언제나 ~인 것은 아니다'입니다.", "끼어든 말", "shorten 줄이다 · improve 낫게 하다"]
     ],
-    hard: [6, 7],
     cards: [
       ["Please tell me [in advance].", "미리 말해 줘."],
       ["[Above all], be honest.", "무엇보다 정직해라."],

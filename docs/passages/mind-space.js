@@ -28,7 +28,6 @@ window.PASSAGES.push(
         "책임에 이름이 붙고 나면, 그것을 무시하기는 훨씬 더 어려워진다.",
         "Once + 주어 + 동사는 '일단 ~하면'입니다. much는 비교급 harder를 강조합니다.", "접속사의 여러 뜻", "once 일단 ~하면 · responsibility 책임 · ignore 무시하다"]
     ],
-    hard: [3, 4],
     cards: [
       ["[The more] you practice, [the easier] it gets.", "연습할수록 더 쉬워진다."],
       ["Fear [held me back].", "두려움이 나를 막았다."],
@@ -70,7 +69,6 @@ window.PASSAGES.push(
         "우리가 두려워하는 관객이 대부분 보고 있지도 않다는 것을 깨달으면 조금 위안이 된다.",
         "the audience (that) we fear가 주어, is ~ not even looking이 동사입니다. for the most part는 끼어든 말입니다.", "끼어든 말", "comfort 위안 · audience 관객 · for the most part 대체로"]
     ],
-    hard: [6, 8],
     cards: [
       ["I feel [as if] everyone were looking at me.", "모두가 나를 보고 있는 것처럼 느껴진다."],
       ["She [asked me to] wait outside.", "그 사람은 나에게 밖에서 기다려 달라고 했다."],
@@ -112,7 +110,6 @@ window.PASSAGES.push(
         "지금부터 수억 년 뒤에는 달이 너무 작아 보여서 태양을 완전히 가리지 못할 것이고, 마지막 개기 일식은 이미 지나가 버렸을 것이다.",
         "too ~ to …는 '너무 ~해서 …할 수 없다', will have + p.p.는 미래의 어느 때에 이미 끝나 있을 일입니다.", "미래완료", "completely 완전히 · total solar eclipse 개기 일식"]
     ],
-    hard: [5, 8],
     cards: [
       ["I [am used to] getting up early.", "나는 일찍 일어나는 데 익숙하다."],
       ["This box is [too heavy to] lift.", "이 상자는 너무 무거워서 들 수 없다."],
@@ -154,7 +151,6 @@ window.PASSAGES.push(
         "저 밖에 아무도 없다고 단언하는 것은 컵으로 바닷물을 떠 보고 바다에 고래가 없다고 결론짓는 것과 같을 것이다.",
         "Declaring ~ there가 주어입니다. it은 the sea입니다. 조금만 찾아보고 판단하지 말라는 비유입니다.", "-ing의 역할", "declare 선언하다 · dip 담그다 · conclude 결론 내리다"]
     ],
-    hard: [6, 7],
     cards: [
       ["[Given] the weather, we should stay home.", "날씨를 고려하면 우리는 집에 있는 것이 좋겠다."],
       ["I [do want] to go, but I can't.", "나는 정말 가고 싶지만 갈 수 없다."],
@@ -196,7 +192,6 @@ window.PASSAGES.push(
         "그렇다면 가격은 어떤 것이 얼마나 중요한지보다, 그것을 조금 더 갖는 것을 우리가 얼마나 가치 있게 여기는지를 알려 준다.",
         "less A than B는 'A라기보다 B'입니다. about how ~와 about how …가 짝을 이룹니다.", "비교", "value 가치 있게 여기다"]
     ],
-    hard: [7, 8],
     cards: [
       ["[Nothing is more] important [than] health.", "건강보다 중요한 것은 없다."],
       ["I can't [live without] coffee.", "나는 커피 없이는 못 산다."],
@@ -238,7 +233,6 @@ window.PASSAGES.push(
         "더 나은 방어법은 가격표를 보기 전에 얼마를 낼 생각인지 정해 두는 것이다.",
         "to decide ~가 보어로 '정하는 것'입니다. be willing to는 '기꺼이 ~하다'입니다.", "to부정사", "defense 방어 · be willing to 기꺼이 ~하다 · tag 가격표"]
     ],
-    hard: [2, 5],
     cards: [
       ["I [have no idea] what to say.", "무슨 말을 해야 할지 전혀 모르겠다."],
       ["This [has nothing to do with] you.", "이것은 너와 아무 관련이 없다."],

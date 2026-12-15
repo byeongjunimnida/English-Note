@@ -1,6 +1,6 @@
 // 앱 파일을 기기에 저장해 인터넷 없이도 열리게 한다.
 // 앱 파일을 고치면 VERSION을 올린다. 새 버전은 받는 즉시 켜지고, 화면은 첫 화면에 있을 때 바뀐다.
-const VERSION = "8";
+const VERSION = "9";
 const CACHE = "english-note-" + VERSION;
 const FILES = ["./", "index.html", "style.css", "passages.js",
   "passages/mind-space.js", "passages/crime-ai.js", "passages/nature-history.js", "passages/body-culture.js",

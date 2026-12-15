@@ -152,9 +152,8 @@ body.typing .paper textarea { position: relative; z-index: 2; }
 .block h2 { font-size: 18px; margin: 0 0 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .focus { margin-top: 26px; }
-.focus header { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; margin-bottom: 8px; }
+.focus header { margin-bottom: 8px; }
 .focus header b { font-size: 17px; }
-.why { color: var(--muted); }
 .answer { background: #fff; border-radius: 12px; padding: 14px 20px; margin-top: 10px; }
 .answer .row { display: grid; grid-template-columns: 76px 1fr; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .answer .row > b { font-size: 14px; color: var(--muted); }

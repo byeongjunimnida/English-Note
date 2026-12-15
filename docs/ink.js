@@ -39,13 +39,10 @@ window.makeInk = ({ pen, paperWidth, zoom, onCommit }) => {
   };
 
   // 형광펜은 시작점에서 지금 위치까지 곧은 선. 조금 기울면 수평으로 맞춘다.
-  // 어느 문장을 칠했는지 찾을 수 있게 선 위에 10px마다 점을 둔다.
   const straight = (x0, y0, x, y, pr) => {
     if (Math.abs(y - y0) < Math.max(14, Math.abs(x - x0) * 0.25)) y = y0;
-    const n = Math.max(1, Math.round(Math.hypot(x - x0, y - y0) / 10)), p = [x0, y0, pr];
     const f = (v) => Math.round(v * 10) / 10;
-    for (let i = 1; i <= n; i++) p.push(f(x0 + (x - x0) * i / n), f(y0 + (y - y0) * i / n), pr);
-    return p;
+    return [x0, y0, pr, f(x), f(y), pr];
   };
 
   return class Ink {

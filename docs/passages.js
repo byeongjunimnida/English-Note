@@ -1,7 +1,6 @@
 // 지문 모음. 기존 글을 옮긴 것이 아니라 학습용으로 새로 쓴 글이다.
 // 이미 공부한 지문은 id, 문장 글자, cards 순서를 바꾸지 않는다. 필기 위치와 복습 기록이 어긋난다.
 // sentences: [영어(끊어 읽을 곳에 ' / '), 해석, 이유, 구조 이름, 단어 뜻]
-// hard:      헷갈리기 쉬운 문장 번호
 // cards:     [외울 문장([ ]는 빈칸 문제로 낼 부분), 뜻]  - 앞쪽일수록 먼저 외울 것
 window.PASSAGES = [
   {
@@ -32,7 +31,6 @@ window.PASSAGES = [
         "자신에게 친절한 것이 엄하게 구는 것보다 시작하는 데 더 도움이 될지도 모른다.",
         "Being kind와 being harsh를 비교합니다. it seems는 중간에 끼어든 말입니다.", "끼어든 말", "get started 시작하다 · harsh 가혹한"]
     ],
-    hard: [2, 6],
     cards: [
       ["I keep [putting off] my homework.", "나는 숙제를 계속 미루고 있다."],
       ["That is [precisely why] it is so hard.", "바로 그래서 그것이 그렇게 어렵다."],
@@ -74,7 +72,6 @@ window.PASSAGES = [
         "그렇다면 텅 빈 어둠처럼 보이는 것은 우리가 아는 우주에 시작이 있었다는 조용한 증거이다.",
         "What ~ darkness가 주어, is가 동사입니다. as we know it은 the universe를 꾸밉니다.", "what절 주어", "evidence 증거"]
     ],
-    hard: [3, 4],
     cards: [
       ["It [turned out to be] a mistake.", "알고 보니 그것은 실수였다."],
       ["The answer [lies in] the details.", "답은 세부 사항에 있다."],
@@ -116,7 +113,6 @@ window.PASSAGES = [
         "다시 말해, 언제 물러설지 아는 것은 약함의 표시가 아니라 배울 가치가 있는 기술이다.",
         "Knowing when to walk away가 주어, is가 동사입니다. worth -ing는 '~할 가치가 있는'입니다.", "동명사 주어", "walk away 물러나다 · worth ~할 가치가 있는"]
     ],
-    hard: [6, 7],
     cards: [
       ["I ran to the station, [only to miss] the train.", "역까지 뛰어갔지만 결국 기차를 놓쳤다."],
       ["I [ended up staying] home.", "나는 결국 집에 있게 되었다."],
@@ -158,7 +154,6 @@ window.PASSAGES = [
         "요컨대 범죄는 보기보다 덜 무작위적이며, 예측할 수 있는 것은 때로 막을 수도 있다.",
         "what can be predicted가 주어이고 can be prevented가 동사입니다.", "what절 주어", "random 무작위의 · predict 예측하다 · prevent 막다"]
     ],
-    hard: [3, 6],
     cards: [
       ["He apologized [out of guilt].", "그는 죄책감 때문에 사과했다."],
       ["This one is [far more practical].", "이것이 훨씬 더 현실적이다."],
@@ -200,7 +195,6 @@ window.PASSAGES = [
         "그것은 우리가 넘겨주기를 바랐을지도 모르는 의심하는 일이 여전히 우리 몫이라는 뜻이다.",
         "the job of doubting이 주어, remains가 동사입니다. might have hoped는 과거의 추측입니다.", "끼어든 말", "doubt 의심하다 · hand over 넘겨주다"]
     ],
-    hard: [2, 7],
     cards: [
       ["I [tend to] talk too fast.", "나는 말을 너무 빨리 하는 경향이 있다."],
       ["That [makes sense].", "그거 말이 된다."],

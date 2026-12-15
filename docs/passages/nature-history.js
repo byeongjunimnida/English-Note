@@ -28,7 +28,6 @@ window.PASSAGES.push(
         "문어가 병뚜껑을 돌려 여는 것을 보고 있으면, 우리는 아마 똑똑한 외계인을 만나는 일에 가장 가까이 다가가 있는 것이다.",
         "one은 an octopus, watch A 동사원형은 'A가 ~하는 것을 보다'입니다. as close as we will ever come은 '앞으로도 이보다 가까울 수 없을 만큼'입니다.", "비교", "unscrew 돌려서 열다 · jar 병 · alien 외계인"]
     ],
-    hard: [5, 8],
     cards: [
       ["I fixed it [on my own].", "나는 그것을 혼자 힘으로 고쳤다."],
       ["I agree with you [to some extent].", "나는 어느 정도는 네 말에 동의한다."],
@@ -70,7 +69,6 @@ window.PASSAGES.push(
         "참깨만 한 뇌를 가진 곤충이 자기가 떠나온 장소를 설명할 수 있다는 것은 여전히 생물학의 가장 놀라운 일 중 하나다.",
         "That ~ behind 전체가 주어이고 동사는 remains입니다. it has left behind가 a place를 꾸밉니다.", "that절 주어", "insect 곤충 · sesame seed 참깨 · describe 설명하다"]
     ],
-    hard: [5, 8],
     cards: [
       ["Please [keep this to yourself].", "이건 너만 알고 있어 줘."],
       ["[It was] my sister [who] called you.", "너에게 전화한 사람은 바로 내 여동생이었다."],
@@ -112,7 +110,6 @@ window.PASSAGES.push(
         "다시 말해, 잠은 단순히 켜지거나 꺼지는 스위치가 아니다.",
         "not simply A는 '단순히 A인 것은 아니다'이고 in other words는 끼어든 말입니다. 글 전체를 정리하는 문장입니다.", "부정", "either A or B A이거나 B인"]
     ],
-    hard: [2, 6],
     cards: [
       ["The baby is [fast asleep].", "아기는 깊이 잠들었다."],
       ["Do one thing [at a time].", "한 번에 한 가지씩 해라."],
@@ -154,7 +151,6 @@ window.PASSAGES.push(
         "그토록 싼 음료가 그토록 큰 정치적 무게를 지닌 적은 드물었다.",
         "Seldom이 앞에 나와 has + 주어 + p.p.가 되었습니다. 주어는 so cheap a drink입니다.", "도치", "seldom 드물게 · political 정치적인 · weight 무게"]
     ],
-    hard: [6, 8],
     cards: [
       ["I [happened to] see him at the station.", "나는 역에서 우연히 그를 보았다."],
       ["I [came to] understand her.", "나는 그 사람을 이해하게 되었다."],
@@ -196,7 +192,6 @@ window.PASSAGES.push(
         "그가 오래도록 남긴 공헌은 손잡이를 없앤 것이라기보다, 환자들 사이의 패턴을 증거로 다루는 사고방식이었다.",
         "less A than B는 'A라기보다 B'입니다. in which ~ evidence는 a way of thinking의 내용입니다.", "비교", "contribution 공헌 · removal 없앰 · evidence 증거"]
     ],
-    hard: [5, 8],
     cards: [
       ["Don't [blame] me for the mistake.", "그 실수를 내 탓으로 돌리지 마."],
       ["She [persuaded me to] join.", "그 사람은 나를 설득해 참여하게 했다."],
@@ -238,7 +233,6 @@ window.PASSAGES.push(
         "이제 다시는 배가 얼마나 떠내려왔는지 짐작만 해야 할 일이 없게 되었다.",
         "Never again이 앞에 나와 would + 주어 + 동사 순서가 되었습니다. how far ~는 guess의 목적어입니다.", "도치", "guess 짐작하다 · drift 떠내려가다"]
     ],
-    hard: [3, 8],
     cards: [
       ["I can't [tell the difference].", "나는 차이를 모르겠다."],
       ["It [depends on] the weather.", "그것은 날씨에 달려 있다."],
@@ -280,7 +274,6 @@ window.PASSAGES.push(
         "가장 값싼 해결책은 가장 오래된 해결책이기도 할 것이다. 바로 나무를 심고 그늘을 기다리는 것이다.",
         "the oldest 뒤에 solution이 생략되었습니다. planting과 waiting이 그 해결책의 내용입니다.", "생략", "solution 해결책 · shade 그늘"]
     ],
-    hard: [4, 6],
     cards: [
       ["Complaining will only [make matters worse].", "불평은 상황을 더 나쁘게 만들 뿐이다."],
       ["The flowers [give off] a sweet smell.", "그 꽃들은 달콤한 향기를 내뿜는다."],
@@ -322,7 +315,6 @@ window.PASSAGES.push(
         "가격이나 규칙, 습관도 함께 바뀌지 않으면, 우리는 아낀 것을 다시 써 버리는 경향이 있다.",
         "Unless는 '~하지 않으면'입니다. what we have saved가 spend의 목적어입니다.", "what절", "unless ~하지 않으면 · as well ~도 역시"]
     ],
-    hard: [4, 5],
     cards: [
       ["Don't [leave the light on].", "불을 켜 두지 마."],
       ["I [used to] live here.", "나는 예전에 여기 살았다."],

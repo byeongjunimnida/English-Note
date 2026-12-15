@@ -28,7 +28,6 @@ window.PASSAGES.push(
         "교훈은 증인이 거짓말을 한다는 것이 아니라, 진심이 정확함을 보장하지는 않는다는 것이다.",
         "not that A but that B는 'A라는 것이 아니라 B라는 것'입니다. no guarantee는 '전혀 보장이 아니다'입니다.", "not A but B", "sincerity 진심 · guarantee 보장 · accuracy 정확성"]
     ],
-    hard: [4, 7],
     cards: [
       ["[Each time] I hear this song, I think of home.", "이 노래를 들을 때마다 나는 고향이 생각난다."],
       ["[In other words], we need more time.", "다시 말해, 우리는 시간이 더 필요하다."],
@@ -70,7 +69,6 @@ window.PASSAGES.push(
         "그렇다면 그 진짜 힘은 진실을 측정하는 것보다 사람들을 겁주어 진실을 말하게 하는 데 있을지도 모른다.",
         "less A than B는 'A라기보다 B'입니다. frighten A into -ing는 'A를 겁주어 ~하게 하다', it은 the truth입니다.", "비교", "lie in ~에 있다 · frighten 겁주다"]
     ],
-    hard: [5, 8],
     cards: [
       ["[Despite] the rain, we went hiking.", "비가 왔는데도 우리는 등산을 갔다."],
       ["You [have every reason to] be proud.", "너는 자랑스러워할 이유가 충분하다."],
@@ -112,7 +110,6 @@ window.PASSAGES.push(
         "우리의 과거로 훈련된 기계가, 우리가 보여 주지 않는 한, 더 나은 미래를 상상하리라고 기대하기는 어렵다.",
         "hardly는 '거의 ~ 않다', unless는 '~하지 않는 한'입니다. one은 a better future입니다.", "부정", "hardly 거의 ~않다 · unless ~하지 않으면"]
     ],
-    hard: [6, 8],
     cards: [
       ["[It is tempting to] skip breakfast.", "아침을 거르고 싶은 마음이 들기 쉽다."],
       ["Expensive does [not necessarily] mean good.", "비싸다고 해서 반드시 좋은 것은 아니다."],
@@ -154,7 +151,6 @@ window.PASSAGES.push(
         "똑똑한 기계가 던지는 질문은 우리가 할 일로 무엇이 남았는지가 아니라, 우리가 무엇을 할 가치가 있다고 여기는지일지도 모른다.",
         "raised ~ machine이 The question을 꾸밉니다. find A worth -ing는 'A를 ~할 가치가 있다고 여기다'입니다.", "not A but B", "raise 제기하다 · worth ~할 가치가 있는"]
     ],
-    hard: [7, 8],
     cards: [
       ["I [spent two hours looking] for my keys.", "나는 열쇠를 찾는 데 두 시간을 썼다."],
       ["The rumor [proved false].", "그 소문은 거짓으로 드러났다."],

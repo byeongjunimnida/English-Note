@@ -112,7 +112,7 @@
   window.addEventListener("pagehide", flush);
 
   const pad = () => ({ strokes: [], text: "" });
-  const blank = (id) => ({ id, step: "read", read: pad(), marks: { hard: [], key: [] }, recall: pad(), focus: {}, doneOn: null, updatedAt: 0 });
+  const blank = (id) => ({ id, step: "read", read: pad(), recall: pad(), focus: {}, doneOn: null, updatedAt: 0 });
   const fix = (s) => { if (s.step === "recall") s.step = "focus"; return s; };   // 없어진 '가리고 설명' 단계의 기록
   const wrote = (p) => p.strokes.length > 0 || p.text.trim() !== "";
 
@@ -180,7 +180,6 @@
     const p = el("p", "en"); p.lang = "en";
     P.sentences.forEach((s, i) => {
       const span = el("span", "", numbers ? el("sup", "", String(i + 1)) : null, plain(s[0]));
-      span.dataset.s = i + 1;
       p.append(span, " ");
     });
     return p;
@@ -335,28 +334,9 @@
   };
 
   // 2. 읽기
-  const findMarks = (pad) => {                 // 형광펜이 지나간 문장 번호를 찾는다
-    const o = pad.paper.getBoundingClientRect(), k = pad.ratio();
-    const spans = [...pad.paper.querySelectorAll("[data-s]")].map((n) => [+n.dataset.s,
-      [...n.getClientRects()].map((r) => [(r.left - o.left) / k - 3, (r.top - o.top) / k - 12, (r.right - o.left) / k + 3, (r.bottom - o.top) / k + 12])]);
-    const out = { hard: new Set(), key: new Set() };
-    for (const s of pad.data.strokes) {
-      if (s.t !== "hl") continue;
-      const n = s.p.length / 3, count = new Map();
-      for (let i = 0; i < n; i++) {
-        const x = s.p[i * 3], y = s.p[i * 3 + 1];
-        for (const [num, rects] of spans)
-          if (rects.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])) count.set(num, (count.get(num) || 0) + 1);
-      }
-      for (const [num, c] of count) if (c / n >= 0.3) out[s.c === HL[0][1] ? "hard" : "key"].add(num);
-    }
-    const sort = (x) => [...x].sort((a, b) => a - b);
-    return { hard: sort(out.hard), key: sort(out.key) };
-  };
   const viewRead = (w) => {
     w.append(...head("통째로 읽기", "먼저 펜 없이 끝까지 읽어 보세요. 그다음 헷갈리는 곳은 노랑, 중요한 곳은 초록으로 칠합니다. 메모는 자유입니다."));
-    const pad = ink(el("article", "paper passage", el("h2", "", P.title), passageText(true)), S.read,
-      () => { S.marks = findMarks(pad); changed(); });
+    const pad = ink(el("article", "paper passage", el("h2", "", P.title), passageText(true)), S.read, changed);
     // 요약: 지문 아래에서 펴고 접는다
     const box = el("section", "sum");
     let sheet;
@@ -383,8 +363,6 @@
   };
 
   // 3. 집중 학습
-  const reason = (n) => S.marks.hard.includes(n) ? "내가 헷갈린다고 표시했어요" : S.marks.key.includes(n) ? "내가 중요하다고 표시했어요"
-    : P.hard.includes(n) ? "헷갈리기 쉬운 문장이에요" : "";
   const viewFocus = (w) => {
     w.append(...head("한 문장씩 자세히", "끊어 읽고 해석을 적은 뒤 정답을 확인하세요. 다르게 이해한 곳은 빨간 펜으로 고칩니다."));
     w.append(...P.sentences.map((_, i) => focusCard(i + 1)));
@@ -425,7 +403,7 @@
       }, "primary", "eye")));
     };
     paint();
-    return el("section", "focus", el("header", "", el("b", "", `${n}번 문장`), el("span", "why", reason(n))), sheet.fit, more);
+    return el("section", "focus", el("header", "", el("b", "", `${n}번 문장`)), sheet.fit, more);
   };
 
   // 4. 다시 읽기
@@ -642,10 +620,9 @@
   const isDay = (d) => typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d);
   const okPad = (p) => isObj(p) && typeof p.text === "string" && Array.isArray(p.strokes) && p.strokes.every((s) =>
     isObj(s) && ["pen", "hl"].includes(s.t) && /^#[0-9a-f]{6}$/i.test(s.c) && (s.w === undefined || Number.isFinite(s.w)) && Array.isArray(s.p) && s.p.length >= 3 && s.p.length % 3 === 0 && s.p.every(Number.isFinite));
-  const okNums = (max, a) => Array.isArray(a) && a.every((n) => Number.isInteger(n) && n >= 1 && n <= max);
   const okSession = (s) => {
-    const p = isObj(s) && PASSAGES.find((x) => x.id === fix(s).id), n = p && p.sentences.length;
-    return !!p && STEPS.some(([k]) => k !== "review" && k === s.step) && okPad(s.read) && okPad(s.recall) && isObj(s.marks) && okNums(n, s.marks.hard) && okNums(n, s.marks.key) &&
+    const p = isObj(s) && PASSAGES.find((x) => x.id === fix(s).id);
+    return !!p && STEPS.some(([k]) => k !== "review" && k === s.step) && okPad(s.read) && okPad(s.recall) &&
       isObj(s.focus) && Number.isFinite(s.updatedAt) &&
       Object.values(s.focus).every((f) => okPad(f) && [0, 1, 2].includes(f.stage) && (f.note === undefined || okPad(f.note)));
   };
