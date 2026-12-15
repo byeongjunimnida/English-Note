@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; touch-action: pan-x pan-y; }
-body { position: relative; display: flex; flex-direction: column; overflow: hidden; background: #fff; color: var(--ink); font: 16px/1.55 var(--ko); }
+body { display: flex; flex-direction: column; overflow: hidden; background: #fff; color: var(--ink); font: 16px/1.55 var(--ko); }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* 버튼: 기본은 옅은 회색, 다음으로 가는 버튼만 먹색, 채점은 빨강·노랑·초록 */
 button, .filebtn {
@@ -40,9 +40,8 @@ button.icon { width: 44px; padding: 0; border-radius: 12px; }
 button.icon svg { width: 24px; height: 24px; stroke-width: 1.7; }
 :focus-visible { outline: 3px solid #85858f; outline-offset: 1px; }
 
-/* 위쪽 막대. 본문 위에 겹쳐 두어, 올라가고 내려와도 종이는 움직이지 않는다 */
-.top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line); transition: transform .22s ease-out; }
-.top.tucked { transform: translateY(calc(-1 * var(--tuck))); }
+/* 위쪽 막대 */
+.top { flex: none; border-bottom: 1px solid var(--line); }
 .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; padding: 2px 10px; background: #fff; }
 .side { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .side.right { justify-content: flex-end; }
@@ -72,7 +71,7 @@ button.icon svg { width: 24px; height: 24px; stroke-width: 1.7; }
 #widths button[aria-pressed="true"]::before { background: var(--accent); }
 
 /* 스크롤바 자리를 늘 비워 둔다. 없으면 스크롤바가 생겼다 사라지며 종이 크기가 계속 바뀌어 화면이 떨린다 */
-main { flex: 1; overflow: hidden auto; scrollbar-gutter: stable; background: var(--desk); padding: calc(var(--bar, 53px) + 18px) 16px 60px; scroll-padding-top: var(--bar, 53px); overscroll-behavior: contain; }
+main { flex: 1; overflow: hidden auto; scrollbar-gutter: stable; background: var(--desk); padding: 18px 16px 60px; overscroll-behavior: contain; }
 main.zoomed { overflow-x: auto; }
 .stage { margin: 0 auto; }
 .wrap { max-width: 1100px; margin: 0 auto; transform-origin: 0 0; }

@@ -1,7 +1,7 @@
 "use strict";
 // 펜 필기 칸. 종이(paper) 위에 캔버스를 덮고, data.strokes에 획을 저장한다.
 // pen: { tool, penColor, hlColor, width } 현재 도구 상태
-window.makeInk = ({ pen, paperWidth, zoom, onStart, onCommit, onLocked }) => {
+window.makeInk = ({ pen, paperWidth, zoom, onCommit, onLocked }) => {
   const drawStroke = (ctx, s) => {
     const p = s.p, n = p.length / 3, w = s.w || 1;
     ctx.save();
@@ -111,7 +111,6 @@ window.makeInk = ({ pen, paperWidth, zoom, onStart, onCommit, onLocked }) => {
       const erasing = pen.tool === "erase" || (e.pointerType === "pen" && (e.buttons & 34) !== 0);
       const [x, y, pr] = this.point(e), hl = pen.tool === "hl";
       this.active = { id: e.pointerId, erasing, before: this.data.strokes };
-      onStart();
       if (erasing) this.erase(x, y);
       else { this.active.s = { t: hl ? "hl" : "pen", c: hl ? pen.hlColor : pen.penColor, w: pen.width, p: [x, y, pr] }; this.paint(); }
     }

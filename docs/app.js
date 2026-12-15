@@ -74,7 +74,6 @@
   let saveTimer;
   const saveState = (bad) => {
     $("saved").className = bad ? "saved bad" : "saved";
-    if (bad) tuck(false);                      // 저장 실패는 바로 보여야 한다
     $("saved").textContent = bad ? "저장 안 됨" : "저장됨 ✓ " + new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
   };
   const flush = async () => {
@@ -123,7 +122,6 @@
   let writeTool = "pen", pads = [], lastPad = null;
   const Ink = window.makeInk({
     pen, paperWidth: 1100, zoom: () => zoom,
-    onStart: () => tuck(true),
     onCommit: (ink) => { lastPad = ink; drawTools(); },
     onLocked: () => toast("처음 해석은 보기만 할 수 있어요.")
   });
@@ -512,22 +510,6 @@
     $("streak").textContent = run ? `${run}일 연속` : "";
     return run;
   };
-  // 아래쪽에서 쓰거나 화면을 내리면 제목과 단계 탭을 위로 올리고 필기 도구만 남긴다
-  let hide = 0, lastTop = 0;                   // 올라가는 높이, 마지막으로 본 스크롤 위치
-  const tuck = (up) => $("top").classList.toggle("tucked", up && isNote(view) && $("main").scrollTop > hide);
-  const measureTop = () => {
-    const h = $("top").offsetHeight;
-    hide = $("tools").hidden ? h : $("tools").offsetTop;
-    document.body.style.setProperty("--bar", h + "px");
-    document.body.style.setProperty("--tuck", hide + "px");
-  };
-  $("main").addEventListener("scroll", () => {
-    const y = $("main").scrollTop;
-    if (pinch) { lastTop = y; return; }
-    if (y > hide && Math.abs(y - lastTop) < 24) return;
-    tuck(y > lastTop); lastTop = y;
-  });
-
   // 노트 화면 확대. 브라우저 확대를 쓰면 도구 줄까지 커지므로 본문만 키운다.
   // 글자 크기가 아니라 다 그린 화면을 키우는 것이라 줄바꿈과 필기 위치가 달라지지 않는다.
   let zoom = 1, kept = 1, pinch = null;        // 지금 크기, 잠가 둔 크기, 벌리는 중인 손가락
@@ -605,10 +587,9 @@
     VIEWS[view](w);
     $("main").replaceChildren(el("div", "stage", w));
     stageSize.disconnect(); stageSize.observe(w);
-    header(); drawTools(); measureTop(); fitStage(); layoutAll(); fitStage();
+    header(); drawTools(); fitStage(); layoutAll(); fitStage();
     $("main").scrollTop = keepScroll ? top : 0;
     $("main").scrollLeft = keepScroll ? left : 0;
-    if (!keepScroll) { tuck(false); lastTop = 0; }
   };
   // 탭의 뒤로 가기를 누르면 앱이 닫히지 않고 한 단계 위로 가게 한다
   let held = false, skip = false;
@@ -719,7 +700,6 @@
     openPassage(meta.lastPassage);
     go("home");
     new ResizeObserver(() => { fitStage(); layoutAll(); }).observe($("main"));
-    new ResizeObserver(measureTop).observe($("top"));
     document.fonts?.ready.then(layoutAll);
     sw?.register("sw.js").catch(console.error);
   })();
