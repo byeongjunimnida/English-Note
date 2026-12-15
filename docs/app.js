@@ -4,11 +4,12 @@
   const PEN = [["검정", "#1d2433"], ["파랑", "#1f4fbf"], ["빨강", "#c62f2f"]];
   const HL = [["헷갈림", "#ffd21f"], ["중요함", "#58cf7c"]];
   const WIDTHS = [["가늘게", 0.65], ["보통", 1], ["굵게", 1.5]];
-  const COVERS = { 심리: "#5a63b8", 우주: "#263252", 경제: "#2e7d62", 범죄: "#a8443c", AI: "#b9741a" };
+  const COVERS = { 심리: "#5a63b8", 우주: "#263252", 경제: "#2e7d62", 범죄: "#a8443c", AI: "#b9741a",
+    생물: "#4d7f3a", 역사: "#7a5636", 환경: "#1f7a80", "몸과 뇌": "#a8486f", 언어: "#46698f", 예술: "#7d4a94", 사회: "#5c6470" };
   const STEPS = [["review", "문장 복습"], ["read", "읽기"], ["recall", "가리고 설명"], ["focus", "집중 학습"], ["reread", "다시 읽기"], ["cards", "새 문장"]];
-  const CAUSES = ["이해함", "단어", "문장 구조", "논리", "배경지식"];
+  const CAUSES = ["안 막힘", "단어", "문장 구조", "논리", "배경지식"];
   const GAPS = [1, 3, 7, 14, 30];              // 맞힐 때마다 늘어나는 복습 간격(일)
-  const MAX_RECENT = 20, MAX_OLD = 10, BACKLOG = 20;
+  const MAX = 100;                             // 하루에 복습할 문장 수
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, ...kids) => {
@@ -17,7 +18,25 @@
     n.append(...kids.filter((k) => k != null));
     return n;
   };
-  const btn = (text, fn, cls) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
+  const ICONS = {
+    next: "M9 5l7 7-7 7", check: "M5 12.5l4.5 4.5L19 7.5", close: "M6.5 6.5l11 11M17.5 6.5l-11 11", half: "M6 12h12",
+    bulb: "M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-.8 1.2-.8 3H9.3c0-1.8-.2-2.5-.8-3z",
+    eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z",
+    back: "M4 5v5h5M4.6 10a8 8 0 1 1-.6 4", plus: "M12 5v14M5 12h14"
+  };
+  const icon = (name) => {
+    const ns = "http://www.w3.org/2000/svg", v = document.createElementNS(ns, "svg"), d = document.createElementNS(ns, "path");
+    v.setAttribute("viewBox", "0 0 24 24"); v.setAttribute("aria-hidden", "true");
+    d.setAttribute("d", ICONS[name]); v.append(d);
+    return v;
+  };
+  // ic가 "next"면 글자 뒤에, 나머지는 글자 앞에 아이콘을 붙인다
+  const btn = (text, fn, cls, ic) => {
+    const b = el("button", cls, text);
+    b.type = "button"; b.onclick = fn;
+    if (ic) b[ic === "next" ? "append" : "prepend"](icon(ic));
+    return b;
+  };
   const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const plus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return day(d); };
   let toastTimer;
@@ -26,12 +45,12 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), ms);
   };
 
-  /* ---------- 저장 ---------- */
+  // 저장
   let dbPromise;
   const openDb = () => dbPromise ||= new Promise((ok, no) => {
     const r = indexedDB.open("english-note", 2);
-    r.onupgradeneeded = () => {                // 첫 시험판의 works는 지우지 않고 그대로 둔다
-      for (const s of ["works", "meta", "sessions", "cards"])
+    r.onupgradeneeded = () => {
+      for (const s of ["meta", "sessions", "cards"])
         if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s);
     };
     r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result); };
@@ -48,7 +67,7 @@
   const load = (s, k) => tx(s, "readonly", (o) => (k ? o.get(k) : o.getAll()));
   const put = (s, k, v) => tx(s, "readwrite", (o) => o.put(v, k));
 
-  let meta = { days: [], active: null, firstUse: Date.now(), lastBackup: 0, lastPassage: null, fingerDraw: false };
+  let meta = { days: [], active: null, firstUse: Date.now(), lastBackup: 0, lastPassage: null };
   const sessions = new Map(), cards = new Map();
   let P, S, view = "home";                     // 지금 지문, 그 공부 기록, 보고 있는 화면
   const pending = new Map();
@@ -74,15 +93,22 @@
   const saveMeta = () => queue("meta", "meta", meta);
   const touch = () => { if (meta.active !== day()) { meta.active = day(); saveMeta(); } };   // 오늘 공부한 흔적
   const changed = () => { S.updatedAt = Date.now(); sessions.set(S.id, S); queue("sessions", S.id, S); touch(); };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  let shownDay = day();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) flush();
+    else if (shownDay !== day()) {             // 켜 둔 채 날짜가 바뀌면 오늘 할 것으로 새로 그린다
+      shownDay = day();
+      if (view === "home" || view === "review") go("home");
+    }
+  });
   window.addEventListener("pagehide", flush);
 
   const pad = () => ({ strokes: [], text: "" });
   const blank = (id) => ({ id, step: "read", read: pad(), marks: { hard: [], key: [] }, recall: pad(), checked: false, points: {}, picks: [], manual: false, focus: {}, doneOn: null, updatedAt: 0 });
   const wrote = (p) => p.strokes.length > 0 || p.text.trim() !== "";
 
-  /* ---------- 필기 도구 ---------- */
-  const pen = { tool: "hl", penColor: PEN[0][1], hlColor: HL[0][1], width: 1, finger: false };
+  // 필기 도구
+  const pen = { tool: "hl", penColor: PEN[0][1], hlColor: HL[0][1], width: 1 };
   let writeTool = "pen", pads = [], lastPad = null;
   const Ink = window.makeInk({
     pen, paperWidth: 1100,
@@ -134,13 +160,14 @@
     drawTools();
   });
 
-  /* ---------- 공통 조각 ---------- */
+  // 공통 조각
   const head = (title, lead) => [el("h1", "", title), el("p", "lead", lead)];
   const foot = (...b) => el("div", "foot", ...b);
+  const plain = (en) => en.replaceAll(" / ", " ");   // 지문에 넣어 둔 끊어 읽기 표시를 뺀다
   const passageText = (numbers) => {
     const p = el("p", "en"); p.lang = "en";
     P.sentences.forEach((s, i) => {
-      const span = el("span", "", numbers ? el("sup", "", String(i + 1)) : null, s[0]);
+      const span = el("span", "", numbers ? el("sup", "", String(i + 1)) : null, plain(s[0]));
       span.dataset.s = i + 1;
       p.append(span, " ");
     });
@@ -160,28 +187,99 @@
     return box;
   };
 
-  /* ---------- 문서함 ---------- */
+  // 문서함
+  let topic = null, from = "home";             // 열어 둔 폴더, 노트를 연 화면
+  const TOPICS = [...new Set(PASSAGES.map((p) => p.topic))];
+  const started = (p) => !!sessions.get(p.id)?.updatedAt, done = (p) => !!sessions.get(p.id)?.doneOn;
+  const open = (p) => { from = view; openPassage(p.id); go(S.step); };
+  const info = (p) => {
+    const s = sessions.get(p.id);
+    return !started(p) ? "새 지문" : s.doneOn ? `${+s.doneOn.slice(5, 7)}월 ${+s.doneOn.slice(8)}일 완료` : `${STEPS.find(([k]) => k === s.step)[1]} 하는 중`;
+  };
+  const cover = (p) => {
+    const title = el("b", "", p.title), c = el("div", "cover", title, p.topic);
+    title.lang = "en";
+    if (done(p)) c.append(el("span", "badge", icon("check")));
+    else if (started(p)) c.append(el("span", "badge doing", "하는 중"));
+    c.style.setProperty("--c", COVERS[p.topic] || "#555");
+    return c;
+  };
+  // 하던 지문 → 가장 적게 읽은 주제의 새 지문 → 읽은 지 가장 오래된 지문
+  const recommend = () => {
+    const at = (p) => sessions.get(p.id).updatedAt;
+    const doing = PASSAGES.filter((p) => started(p) && !done(p)).sort((a, b) => at(b) - at(a))[0];
+    if (doing) return [doing, "이어서 하기"];
+    const read = (t) => PASSAGES.filter((p) => p.topic === t && done(p)).length;
+    const fresh = PASSAGES.filter((p) => !started(p)).sort((a, b) => read(a.topic) - read(b.topic))[0];
+    if (fresh) return [fresh, "추천 지문"];
+    return [[...PASSAGES].sort((a, b) => at(a) - at(b))[0], "다시 읽기 추천"];
+  };
+  const month = () => {                        // 이번 달 달력. 공부한 날을 채운다
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    const grid = el("div", "month", ...[..."월화수목금토일"].map((x) => el("i", "", x)));
+    for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) grid.append(el("span"));
+    for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
+      const d = day(new Date(y, m, i)), on = meta.days.includes(d);
+      const x = el("span", (on ? "on" : "") + (d === day() ? " now" : ""), String(i));
+      if (on) x.setAttribute("aria-label", `${i}일 공부함`);
+      grid.append(x);
+    }
+    const n = meta.days.filter((d) => d.startsWith(day().slice(0, 7))).length;
+    return el("section", "panel", el("h2", "", `${m + 1}월`, el("small", "", n ? `${n}일 공부했어요` : "오늘부터 시작해요")), grid);
+  };
+  const recent = () => {                       // 최근에 공부한 지문 세 개
+    const at = (p) => sessions.get(p.id).updatedAt;
+    const list = PASSAGES.filter(started).sort((a, b) => at(b) - at(a)), ended = PASSAGES.filter(done).length;
+    const box = el("section", "panel", el("h2", "", "공부한 지문", el("small", "", `${PASSAGES.length}개 중 ${ended}개 완료`)));
+    const bar = el("div", "bar", el("span")); bar.firstChild.style.width = ended / PASSAGES.length * 100 + "%";
+    box.append(bar);
+    for (const p of list.slice(0, 3)) {
+      const b = btn("", () => open(p), "recent"), dot = el("i");
+      dot.style.setProperty("--c", COVERS[p.topic] || "#555");
+      b.append(dot, el("span", "", p.ask), el("small", "", info(p)));
+      box.append(b);
+    }
+    if (!list.length) box.append(el("p", "lead", "지문을 공부하면 여기에 쌓입니다."));
+    else if (cards.size) box.append(el("p", "lead", `담은 문장 ${cards.size}개, 완전히 외운 문장 ${[...cards.values()].filter((c) => !c.due).length}개`));
+    return box;
+  };
   const viewHome = (w) => {
-    const n = due().today.length;
-    const note = (cover, name, info, fn) => {
-      const b = btn("", fn, "note");
-      b.append(cover, el("strong", "", name), el("small", "", info));
+    const n = due().today.length, [p, why] = recommend();
+    const tile = (c, label, name, sub, fn) => {
+      const b = btn("", fn, "tile");
+      b.append(c, el("div", "", el("span", "label", label), el("strong", "", name), el("small", "", sub)));
       return b;
     };
-    w.append(el("div", "homehead", el("h1", "", "문서"), btn(meta.days.includes(day()) ? "오늘 공부 완료" : "오늘 공부 끝", finish)));
-    w.append(el("div", "shelf",
-      note(el("div", "cover review", "복습할 문장", el("b", "", String(n))), "문장 복습", n ? "오늘 먼저 할 것" : cards.size ? "오늘은 다 했어요" : "담은 문장이 없어요", () => go("review")),
-      ...PASSAGES.map((p) => {
-        const s = sessions.get(p.id), title = el("b", "", p.title);
-        title.lang = "en";
-        const cover = el("div", "cover", title, p.topic);
-        cover.style.setProperty("--c", COVERS[p.topic] || "#555");
-        const info = !s ? "새 지문" : s.doneOn ? `${+s.doneOn.slice(5, 7)}월 ${+s.doneOn.slice(8)}일 완료` : `${STEPS.find(([k]) => k === s.step)[1]} 하는 중`;
-        return note(cover, p.ask, info, () => { openPassage(p.id); go(S.step); });
-      })));
+    const date = new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+    w.append(el("div", "homehead", el("h1", "", "오늘", el("small", "", date)), btn(`전체보기 ${PASSAGES.length}`, () => go("all"), "", "next")));
+    w.append(el("div", "today",
+      tile(el("div", "cover review", "복습할 문장", el("b", "", String(n))), "복습", n ? `문장 ${n}개 복습하기` : "복습할 문장이 없어요",
+        n ? "오늘 먼저 할 것" : doneToday() ? "오늘 복습은 다 했어요" : cards.size ? "담은 문장은 복습일에 다시 나와요" : "새 문장을 담으면 다음 날부터 나와요", () => go("review")),
+      tile(cover(p), why, p.ask, `${p.topic} · ${info(p)}`, () => open(p)),
+      month(), recent()));
+  };
+  const viewAll = (w) => {
+    w.append(el("div", "homehead", el("h1", "", "전체보기")));
+    w.append(el("div", "shelf", ...TOPICS.map((t) => {
+      const list = PASSAGES.filter((p) => p.topic === t), b = btn("", () => { topic = t; go("topic"); }, "note");
+      const f = el("div", "folder", el("b", "", String(list.length)));
+      f.style.setProperty("--c", COVERS[t] || "#555");
+      const ended = list.filter(done).length, bar = el("div", "bar", el("span"));
+      bar.firstChild.style.width = ended / list.length * 100 + "%";
+      b.append(f, el("strong", "", t), bar, el("small", "", ended === list.length ? "모두 완료" : `${ended} / ${list.length} 완료`));
+      return b;
+    })));
+  };
+  const viewTopic = (w) => {
+    w.append(el("div", "homehead", el("h1", "", topic)));
+    w.append(el("div", "shelf", ...PASSAGES.filter((p) => p.topic === topic).map((p) => {
+      const b = btn("", () => open(p), "note");
+      b.append(cover(p), el("strong", "", p.ask), el("small", "", info(p)));
+      return b;
+    })));
   };
 
-  /* ---------- 1. 문장 복습 ---------- */
+  // 1. 문장 복습
   let turn = null;                             // 이번에 볼 문장 목록과 위치
   const doneToday = () => [...cards.values()].filter((c) => c.last === day()).length;
   const due = () => {
@@ -189,8 +287,7 @@
     const recent = list.filter((c) => c.level < 2).sort((a, b) => a.level - b.level || a.due.localeCompare(b.due));
     const old = list.filter((c) => c.level >= 2).sort((a, b) => b.lapses - a.lapses || a.due.localeCompare(b.due));
     // 하루 분량을 넘는 문장은 내일로 넘긴다
-    const room = Math.max(0, MAX_RECENT + MAX_OLD - doneToday());
-    return { all: list.length, today: [...recent.slice(0, MAX_RECENT), ...old.slice(0, MAX_OLD)].slice(0, room) };
+    return { all: list.length, today: [...recent, ...old].slice(0, Math.max(0, MAX - doneToday())) };
   };
   const grade = (c, g) => {
     if (g === "ok") {
@@ -209,7 +306,6 @@
     if (!c) {
       w.append(...head(doneToday() ? "오늘 복습을 마쳤습니다" : "오늘 복습할 문장이 없습니다",
         cards.size ? `지금까지 담은 문장은 ${cards.size}개입니다.` : "지문 공부를 마치고 '새 문장'을 담으면 내일부터 여기에 나옵니다."));
-      w.append(foot(btn("문서로 돌아가기", () => go("home"), "primary")));
       return;
     }
     const how = ["빈칸에 들어갈 말은?", "영어로 문장 전체를 말하거나 써 보세요.", "이 표현을 넣어 내 이야기로 바꿔 말해 보세요."][Math.min(c.level, 2)];
@@ -218,15 +314,15 @@
     if (c.level === 0) box.append(el("p", "q", sentence(c.en, "blank")));
     const ta = el("textarea"); ta.placeholder = "소리 내어 말해도 되고, 써도 됩니다"; ta.setAttribute("aria-label", "내 답");
     const show = foot(btn("정답 보기", () => {
-      const pick = (g) => () => { grade(c, g); turn.i++; render(); };
+      const pick = (g) => () => { grade(c, g); turn.i++; render(); if (turn.i === turn.list.length) finish("복습 끝!"); };
       show.replaceWith(el("p", "q", sentence(c.en, "mark")),
-        el("div", "grades", btn("틀림", pick("no")), btn("애매함", pick("mid")), btn("맞음", pick("ok"))));
-    }, "primary"));
+        el("div", "grades", btn("틀림", pick("no"), "bad", "close"), btn("애매함", pick("mid"), "soso", "half"), btn("맞음", pick("ok"), "good", "check")));
+    }, "primary", "eye"));
     box.append(ta, show);
     w.append(box);
   };
 
-  /* ---------- 2. 읽기 ---------- */
+  // 2. 읽기
   const findMarks = (pad) => {                 // 형광펜이 지나간 문장 번호를 찾는다
     const o = pad.paper.getBoundingClientRect(), k = pad.scale;
     const spans = [...pad.paper.querySelectorAll("[data-s]")].map((n) => [+n.dataset.s,
@@ -249,35 +345,32 @@
     w.append(...head("통째로 읽기", "먼저 펜 없이 끝까지 읽어 보세요. 그다음 헷갈리는 곳은 노랑, 중요한 곳은 초록으로 칠합니다. 메모는 자유입니다."));
     const pad = ink(el("article", "paper passage", el("h2", "", P.title), passageText(true)), S.read,
       () => { S.marks = findMarks(pad); changed(); });
-    w.append(pad.fit, foot(btn("지문 가리고 설명하기", () => go("recall"), "primary")));
+    w.append(pad.fit);
   };
 
-  /* ---------- 3. 가리고 설명 ---------- */
+  // 3. 가리고 설명
   const viewRecall = (w) => {
     w.append(...head("안 보고 대충 설명하기", "무슨 이야기였는지, 왜 그런지, 결론은 무엇인지 3~5문장으로 써 보세요. 한국어도 괜찮습니다."));
     w.append(ink(el("article", "paper", textArea("area big", "내 설명", S.recall)), S.recall, changed).fit);
     if (!S.checked) {
-      w.append(foot(btn("다 썼어요, 핵심과 비교하기", () => {
+      w.append(foot(btn("핵심과 비교하기", () => {
         if (!wrote(S.recall)) { toast("한 문장이라도 먼저 적어 주세요."); return; }
         S.checked = true; changed(); render(true);
-      }, "primary")));
+      }, "primary", "next")));
       return;
     }
     const box = el("section", "block", el("h2", "", "내 설명에 들어 있나요?"), el("p", "lead", "빠졌거나 다르게 이해한 내용은 집중 학습으로 이어집니다."));
     P.points.forEach(([text], i) => {
       const set = (v) => { S.points[i] = v; changed(); paint(); };
-      const yes = btn("들어 있음", () => set(true)), no = btn("빠짐·다름", () => set(false));
+      const yes = btn("들어 있음", () => set(true), "good", "check"), no = btn("빠짐·다름", () => set(false), "bad", "close");
       const paint = () => { yes.setAttribute("aria-pressed", S.points[i] === true); no.setAttribute("aria-pressed", S.points[i] === false); };
       paint();
-      box.append(el("div", "line", el("p", "", text), yes, no));
+      box.append(el("div", "line", el("p", "", text), el("div", "pair", yes, no)));
     });
-    w.append(box, foot(btn("집중 학습으로", () => {
-      if (P.points.some((_, i) => S.points[i] === undefined)) { toast("네 가지 핵심을 모두 비교해 주세요."); return; }
-      go("focus");
-    }, "primary")));
+    w.append(box);
   };
 
-  /* ---------- 4. 집중 학습 ---------- */
+  // 4. 집중 학습
   const gaps = () => P.points.filter((_, i) => S.points[i] === false).map(([, s]) => s);
   const reason = (n) => {
     const miss = gaps().includes(n), hard = S.marks.hard.includes(n);
@@ -301,43 +394,51 @@
         S.picks = on ? S.picks.filter((x) => x !== n) : [...S.picks, n].sort((a, c) => a - c);
         changed(); render(true);
       });
-      b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `${n}번 문장`);
+      b.className = "dot"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `${n}번 문장`);
       return b;
     })));
     for (const n of S.picks) w.append(focusCard(n));
-    w.append(foot(btn("지문 다시 읽기", () => go("reread"), "primary")));
   };
   const focusCard = (n) => {
-    const [en, hint, ko, why, tag] = P.sentences[n - 1];
+    const [en, hint, ko, why, tag, words] = P.sentences[n - 1];
     const F = S.focus[n] ||= { ...pad(), stage: 0, first: null, cause: null };
-    const line = el("p", "en", en); line.lang = "en";
+    const line = el("p", "en", plain(en)); line.lang = "en";
     const area = textArea("area", `${n}번 해석`, F), ta = area.firstChild;
     const sheet = ink(el("article", "paper", line, area), F, changed);
     const more = el("div", "answer");
     const paint = () => {
       more.replaceChildren();
-      const row = (name, text) => more.append(el("p", "", el("b", "", name + " "), text));
-      if (F.stage >= 1) row("힌트", hint);
-      if (F.stage >= 2) { row("해석", ko); row("이유", why); more.append(el("p", "why", "구조: " + tag)); }
+      const row = (name, cls, ...text) => more.append(el("div", "row " + cls, el("b", "", name), el("p", "", ...text)));
+      if (F.stage >= 1) row("힌트", F.stage > 1 ? "past" : "", hint);
+      if (F.stage >= 2) {
+        row("끊어 읽기", "cut", ...en.split(" / ").flatMap((t, i) => i ? [el("i", "", " / "), t] : [t]));
+        row("단어", "words", ...words.split(" · ").map((w) => {
+          const at = w.search(/(?<= )(?=[~(]|\S*[가-힣])/);   // 여기부터 한국어 뜻
+          return el("span", "", el("b", "", w.slice(0, at)), w.slice(at));
+        }));
+        row("해석", "main", ko);
+        row("구조", "", el("span", "label", tag), why);
+      }
       const acts = el("div", "chips");
       if (F.stage === 0) acts.append(btn("힌트 보기", () => {
         if (!wrote(F)) { toast("먼저 표시하거나 해석을 적어 주세요."); return; }
         F.first = { strokes: F.strokes, text: F.text }; F.stage = 1;
         pen.penColor = PEN[2][1]; changed(); paint(); drawTools();
         toast("힌트를 보고 빨간 펜으로 고쳐 보세요.");
-      }, "primary"));
-      if (F.stage === 1) acts.append(btn("정답과 이유 보기", () => { F.stage = 2; changed(); paint(); }, "primary"));
+      }, "primary", "bulb"));
+      if (F.stage === 1) acts.append(btn("정답과 이유 보기", () => { F.stage = 2; changed(); paint(); }, "primary", "eye"));
       if (F.first) acts.append(btn(sheet.locked ? "지금 해석 보기" : "처음 해석 보기", () => {
         sheet.locked = sheet.locked ? null : F.first.strokes;
         ta.value = sheet.locked ? F.first.text : F.text; ta.readOnly = !!sheet.locked;
         sheet.draw(); paint();
-      }));
+      }, "", "back"));
       if (F.stage === 2) {
-        acts.append("무엇 때문에 막혔나요?");
+        const why = el("div", "chips");
         for (const c of CAUSES) {
-          const b = btn(c, () => { F.cause = c; changed(); paint(); });
-          b.setAttribute("aria-pressed", F.cause === c); acts.append(b);
+          const b = btn(c, () => { F.cause = c; changed(); paint(); }, "tag");
+          b.setAttribute("aria-pressed", F.cause === c); why.append(b);
         }
+        more.append(el("div", "row cause", el("b", "", "막힌 이유"), why));
       }
       more.append(acts);
     };
@@ -345,40 +446,47 @@
     return el("section", "focus", el("header", "", el("b", "", `${n}번 문장`), el("span", "why", reason(n))), sheet.fit, more);
   };
 
-  /* ---------- 5. 다시 읽기 ---------- */
+  // 5. 다시 읽기
   const viewReread = (w) => {
     w.append(...head("번역하지 않고 다시 읽기", "한국어로 옮기지 말고 영어 순서대로 내용을 떠올리며 끝까지 읽어 보세요."));
     const all = el("section", "block", el("h2", "", "전체 해석"), ...P.sentences.map((s) => el("p", "", s[2])));
     all.hidden = true;
-    const b = btn("전체 해석 보기", () => { all.hidden = !all.hidden; b.textContent = all.hidden ? "전체 해석 보기" : "전체 해석 가리기"; });
-    w.append(el("article", "block clean", passageText(false)), foot(b, btn("새 문장 받기", () => go("cards"), "primary")), all);
+    const b = btn("전체 해석 보기", () => { all.hidden = !all.hidden; b.lastChild.textContent = all.hidden ? "전체 해석 보기" : "전체 해석 가리기"; }, "", "eye");
+    w.append(el("article", "block clean", passageText(false)), foot(b), all);
   };
 
-  /* ---------- 6. 새 문장 ---------- */
+  // 6. 새 문장
   const viewCards = (w) => {
     const every = P.cards.map(([en, ko], i) => ({ id: `${P.id}/${i}`, en, ko }));
     const mine = every.filter((c) => cards.has(c.id)), backlog = due().all;
-    const list = mine.length ? mine : every.slice(0, backlog > BACKLOG ? 5 : 10);
+    const list = mine.length ? mine : every.slice(0, backlog > MAX ? 5 : 10);
     w.append(...head(`오늘의 문장 ${list.length}개`, mine.length ? "담아 둔 문장입니다. 담은 다음 날부터 '문장 복습'에 나옵니다."
       : list.length === 5 ? `복습할 문장이 ${backlog}개 밀려 있어 오늘은 5개만 권합니다.` : "소리 내어 세 번씩 읽고 담아 두세요. 내일부터 복습에 나옵니다."));
     w.append(el("section", "block", ...list.map((c, i) =>
       el("div", "sent", el("b", "", String(i + 1)), el("div", "e", sentence(c.en, "mark")), el("div", "k", c.ko)))));
-    w.append(foot(mine.length ? btn("오늘 공부 끝", finish, "primary") : btn("이 문장들 담기", () => {
+    if (mine.length) {                         // 예전에 끝낸 지문을 다시 공부한 날
+      if (!meta.days.includes(day())) w.append(foot(btn("오늘 공부 끝", () => finish("수고했어요!"), "primary", "check")));
+      return;
+    }
+    w.append(foot(btn("이 문장들 담기", () => {
       for (const { id, en, ko } of list) {
         const c = { id, en, ko, level: 0, lapses: 0, due: plus(1), last: null, updatedAt: Date.now() };
         cards.set(id, c); queue("cards", id, c);
       }
-      touch(); render(true); toast(`${list.length}문장을 담았습니다.`);
-    }, "primary")));
+      S.doneOn = day(); changed(); finish(`${list.length}문장을 담았어요.`);
+    }, "primary", "plus")));
   };
 
-  /* ---------- 화면 이동 ---------- */
-  const VIEWS = { home: viewHome, review: viewReview, read: viewRead, recall: viewRecall, focus: viewFocus, reread: viewReread, cards: viewCards };
+  // 화면 이동
+  const VIEWS = { home: viewHome, all: viewAll, topic: viewTopic, review: viewReview, read: viewRead, recall: viewRecall, focus: viewFocus, reread: viewReread, cards: viewCards };
+  const isNote = (v) => v !== "review" && STEPS.some(([k]) => k === v);
+  const parent = () => isNote(view) ? from : view === "topic" ? "all" : "home";
   const header = () => {
-    const inNote = view !== "home" && view !== "review";
+    const inNote = isNote(view), up = parent();
+    $("back").lastChild.textContent = up === "topic" ? topic : up === "all" ? "전체보기" : "처음";
     $("back").hidden = view === "home";
     $("steps").hidden = !inNote;
-    $("docTitle").textContent = inNote ? P.ask : view === "review" ? "문장 복습" : "English Note";
+    $("docTitle").textContent = inNote ? P.ask : view === "review" ? "문장 복습" : view === "home" ? "English Note" : "";
     $("steps").replaceChildren(...STEPS.slice(1).map(([k, name]) => {
       const b = btn(name, () => go(k));
       if (k === view) b.setAttribute("aria-current", "step");
@@ -399,11 +507,24 @@
     header(); drawTools(); layoutAll();
     $("main").scrollTop = keepScroll ? top : 0;
   };
+  // 탭의 뒤로 가기를 누르면 앱이 닫히지 않고 한 단계 위로 가게 한다
+  let held = false, skip = false;
+  const holdBack = () => {
+    if (view !== "home" && !held) { held = true; history.pushState(null, ""); }
+    else if (view === "home" && held) { held = false; skip = true; history.back(); }
+  };
+  window.addEventListener("popstate", () => {
+    if (skip) { skip = false; return; }
+    held = false;
+    if ($("menu").open) { $("menu").close(); holdBack(); }
+    else if (view !== "home") go(parent());
+  });
   const go = (step) => {
     if (pads.some((p) => p.active)) return;
     view = step;
+    holdBack();
     if (step === "review") turn = null;
-    else if (step !== "home" && S.step !== step) { S.step = step; if (S.updatedAt) queue("sessions", S.id, S); }
+    else if (isNote(step) && S.step !== step) { S.step = step; if (S.updatedAt) queue("sessions", S.id, S); }
     pen.tool = step === "read" ? "hl" : writeTool;
     if (step === "recall") pen.penColor = PEN[0][1];
     render();
@@ -413,28 +534,26 @@
     S = sessions.get(P.id) || blank(P.id);
     if (meta.lastPassage !== P.id) { meta.lastPassage = P.id; saveMeta(); }
   };
-  $("back").onclick = () => go("home");
+  $("back").onclick = () => go(parent());
 
-  const finish = async () => {
+  const finish = async (msg) => {             // 오늘을 공부한 날로 남긴다
     const d = day();
     if (meta.active !== d) { toast("오늘 공부한 흔적을 남긴 뒤 눌러 주세요."); return; }
     if (!meta.days.includes(d)) meta.days.push(d);
-    if (view === "cards") { S.doneOn = d; changed(); }
     saveMeta();
     await flush();
+    render(true);
     const run = header();
-    if (view === "home") render(true);
     if (Date.now() - (meta.lastBackup || meta.firstUse) > 7 * 864e5) { openMenu(); toast("마지막 백업이 7일을 넘었어요. 파일로 내보내 두세요.", 5000); }
-    else toast(`수고했어요! ${run}일 연속입니다.`);
+    else toast(`${msg} 오늘 공부 완료, ${run}일 연속입니다.`);
   };
 
-  /* ---------- 백업·설정 ---------- */
+  // 백업·설정
   const openMenu = () => {
     $("backupInfo").textContent = meta.lastBackup ? "마지막 백업: " + new Date(meta.lastBackup).toLocaleString("ko-KR") : "아직 백업한 적이 없습니다.";
     $("menu").showModal();
   };
   $("menuBtn").onclick = openMenu;
-  $("finger").onchange = (e) => { pen.finger = meta.fingerDraw = e.target.checked; saveMeta(); };
   $("export").onclick = async () => {
     await flush();
     const data = { app: "english-note", version: 2, exportedAt: Date.now(), days: meta.days, sessions: [...sessions.values()], cards: [...cards.values()] };
@@ -484,14 +603,13 @@
     toast(n ? `기록 ${n}개를 불러왔습니다.` : "이 기기의 기록이 더 최신이라 바꾸지 않았습니다.");
   };
 
-  /* ---------- 시작 ---------- */
+  // 시작
   (async () => {
     try {
       meta = { ...meta, ...(await load("meta", "meta")) };
       for (const s of await load("sessions")) sessions.set(s.id, s);
       for (const c of await load("cards")) cards.set(c.id, c);
     } catch (e) { console.error(e); saveState(true); }
-    $("finger").checked = pen.finger = meta.fingerDraw;
     if (!matchMedia("(any-pointer: coarse)").matches) writeTool = "type";
     navigator.storage?.persist?.().catch(() => {});
     openPassage(meta.lastPassage);

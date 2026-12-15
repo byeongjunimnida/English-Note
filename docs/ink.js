@@ -1,6 +1,6 @@
 "use strict";
 // 펜 필기 칸. 종이(paper) 위에 캔버스를 덮고, data.strokes에 획을 저장한다.
-// pen: { tool, penColor, hlColor, width, finger } 현재 도구 상태
+// pen: { tool, penColor, hlColor, width } 현재 도구 상태
 window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
   const drawStroke = (ctx, s) => {
     const p = s.p, n = p.length / 3, w = s.w || 1;
@@ -28,7 +28,7 @@ window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
     ctx.restore();
   };
   const hit = (s, x, y) => {
-    const reach = s.t === "hl" ? 15 : 9, p = s.p;
+    const reach = s.t === "hl" ? 12 * (s.w || 1) + 3 : 9, p = s.p;
     if (p.length === 3) return Math.hypot(x - p[0], y - p[1]) < reach;
     for (let i = 3; i < p.length; i += 3) {
       const ax = p[i - 3], ay = p[i - 2], dx = p[i] - ax, dy = p[i + 1] - ay, l = dx * dx + dy * dy;
@@ -36,6 +36,16 @@ window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
       if (Math.hypot(x - ax - t * dx, y - ay - t * dy) < reach) return true;
     }
     return false;
+  };
+
+  // 형광펜은 시작점에서 지금 위치까지 곧은 선. 조금 기울면 수평으로 맞춘다.
+  // 어느 문장을 칠했는지 찾을 수 있게 선 위에 10px마다 점을 둔다.
+  const straight = (x0, y0, x, y, pr) => {
+    if (Math.abs(y - y0) < Math.max(14, Math.abs(x - x0) * 0.25)) y = y0;
+    const n = Math.max(1, Math.round(Math.hypot(x - x0, y - y0) / 10)), p = [x0, y0, pr];
+    const f = (v) => Math.round(v * 10) / 10;
+    for (let i = 1; i <= n; i++) p.push(f(x0 + (x - x0) * i / n), f(y0 + (y - y0) * i / n), pr);
+    return p;
   };
 
   return class Ink {
@@ -91,7 +101,7 @@ window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
       if (keep.length !== this.data.strokes.length) { this.data.strokes = keep; this.draw(); }
     }
     down(e) {
-      const ok = e.pointerType === "pen" || (e.pointerType === "mouse" && e.button === 0) || (e.pointerType === "touch" && pen.finger);
+      const ok = e.pointerType === "pen" || (e.pointerType === "mouse" && e.button === 0);
       if (!ok || this.active || pen.tool === "type") return;
       if (this.locked) { onLocked(); return; }
       e.preventDefault();
@@ -117,6 +127,7 @@ window.makeInk = ({ pen, paperWidth, onCommit, onLocked }) => {
         const [x, y, pr] = this.point(ev);
         if (a.erasing) { this.erase(x, y); continue; }
         const p = a.s.p, n = p.length;
+        if (a.s.t === "hl") { a.s.p = straight(p[0], p[1], x, y, p[2]); continue; }
         if (Math.hypot(x - p[n - 3], y - p[n - 2]) >= 0.8) p.push(x, y, pr);
       }
       if (!a.erasing) this.paint();
