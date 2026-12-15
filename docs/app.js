@@ -94,10 +94,20 @@
   const saveMeta = () => queue("meta", "meta", meta);
   const touch = () => { if (meta.active !== day()) { meta.active = day(); saveMeta(); } };   // 오늘 공부한 흔적
   const changed = () => { S.updatedAt = Date.now(); sessions.set(S.id, S); queue("sessions", S.id, S); touch(); };
+  // 새 버전을 받으면 첫 화면에서 다시 연다. 공부하는 중에는 첫 화면으로 돌아올 때까지 기다린다.
+  const sw = location.hostname === "localhost" ? null : navigator.serviceWorker;   // 개발 중에는 켜지 않는다
+  let fresh = false;
+  const refresh = async () => {
+    if (!fresh || view !== "home" || $("menu").open) return;
+    await flush();
+    if (!pending.size) location.reload();
+  };
+  if (sw?.controller) sw.addEventListener("controllerchange", () => { fresh = true; refresh(); });
   let shownDay = day();
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) flush();
-    else if (shownDay !== day()) {             // 켜 둔 채 날짜가 바뀌면 오늘 할 것으로 새로 그린다
+    if (document.hidden) { flush(); return; }
+    sw?.getRegistration().then((r) => r?.update()).catch(() => {});   // 앱으로 돌아올 때마다 새 버전이 있는지 본다
+    if (shownDay !== day()) {             // 켜 둔 채 날짜가 바뀌면 오늘 할 것으로 새로 그린다
       shownDay = day();
       if (view === "home" || view === "review") go("home");
     }
@@ -621,6 +631,7 @@
     pen.tool = step === "read" ? "hl" : writeTool;
     if (step === "recall") pen.penColor = PEN[0][1];
     render();
+    refresh();
   };
   const openPassage = (id) => {
     P = PASSAGES.find((p) => p.id === id) || PASSAGES[0];
@@ -710,7 +721,6 @@
     new ResizeObserver(() => { fitStage(); layoutAll(); }).observe($("main"));
     new ResizeObserver(measureTop).observe($("top"));
     document.fonts?.ready.then(layoutAll);
-    // 개발 중(localhost)에는 저장된 파일 때문에 헷갈리지 않도록 켜지 않는다
-    if (location.hostname !== "localhost") navigator.serviceWorker?.register("sw.js").catch(console.error);
+    sw?.register("sw.js").catch(console.error);
   })();
 })();
