@@ -8,7 +8,7 @@ window.makeInk = ({ pen, paperWidth, zoom, onCommit }) => {
     ctx.strokeStyle = ctx.fillStyle = s.c;
     ctx.lineCap = ctx.lineJoin = "round";
     if (s.t === "hl") {
-      ctx.globalAlpha = 0.35; ctx.lineWidth = 24 * w;
+      ctx.globalAlpha = 0.5; ctx.lineWidth = 24 * w;
       ctx.beginPath(); ctx.moveTo(p[0], p[1]);
       for (let i = 1; i < n; i++) ctx.lineTo(p[i * 3], p[i * 3 + 1]);
       if (n === 1) ctx.lineTo(p[0] + 0.1, p[1]);

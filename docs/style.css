@@ -25,12 +25,11 @@ button.primary { background: var(--accent); color: #fff; box-shadow: 0 1px 2px #
 button.good { background: #dff2e5; color: #17673a; }
 button.bad { background: #fbe4e1; color: #a52a20; }
 button.soso { background: #fdf0cf; color: #7a5200; }
-button.good[aria-pressed="true"] { background: #23824b; color: #fff; }
 button.bad[aria-pressed="true"] { background: #c9412f; color: #fff; }
 @media (hover: hover) {
   button:not(:disabled):hover, .filebtn:hover { background: #d2d2da; }
   button.primary:not(:disabled):hover { background: #46464c; }
-  button.good:not([aria-pressed="true"]):hover { background: #cfead8; }
+  button.good:hover { background: #cfead8; }
   button.bad:not([aria-pressed="true"]):hover { background: #f7d4cf; }
   button.soso:hover { background: #fae4ae; }
 }
@@ -49,15 +48,14 @@ button.icon svg { width: 24px; height: 24px; stroke-width: 1.7; }
 .streak { font-size: 14px; color: var(--muted); white-space: nowrap; }
 .saved { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .saved.bad { color: #fff; background: var(--red); padding: 4px 10px; border-radius: 6px; }
-.tabs { display: flex; gap: 3px; margin: 0 12px 6px; padding: 3px; background: #e9e9ee; border-radius: 13px; }
+.tabs { display: flex; gap: 3px; width: 520px; max-width: 52vw; padding: 3px; background: #e9e9ee; border-radius: 13px; }
 .tabs button, .tabs button:not(:disabled):hover { flex: 1; min-height: 38px; padding: 0 6px; font-weight: 500; font-size: 15px; background: none; color: var(--muted); border-radius: 10px; }
 .tabs button[aria-current="step"], .tabs button[aria-current="step"]:not(:disabled):hover { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px #0000002b; }
 .tools { display: flex; align-items: center; gap: 4px; padding: 4px 12px; background: #fff; }
 .tools .icon, .tools .icon:not(:disabled):hover { background: none; color: #47474d; }
 .tools .icon[aria-pressed="true"], .tools .icon[aria-pressed="true"]:hover { background: #e4e4ea; color: var(--accent); }
-.tools.bare > :not(.grow, #lock) { display: none; }
+#lock[aria-pressed="true"] { background: #e4e4ea; }
 #lock[aria-pressed="true"] .open, #lock[aria-pressed="false"] .shut { display: none; }
-.grow { flex: 1; }
 .sep { width: 1px; height: 26px; margin: 0 8px; background: var(--line); }
 .group { display: inline-flex; gap: 2px; }
 .group:empty { display: none; }
@@ -139,11 +137,12 @@ h1 { font-size: 20px; line-height: 1.35; margin: 0 0 2px; }
 .clean .en { line-height: 46px; max-width: 900px; }
 .passage sup { font: 700 14px/1 var(--ko); color: var(--accent); margin-right: 4px; }
 .area { height: 160px; margin-top: 6px; background: repeating-linear-gradient(#0000 0 39px, #d9e2ee 39px 40px); }
-.area.long { height: 520px; margin: 0; }
+.area.long { margin: 0; }
 .sum { margin-top: 26px; }
-.sum, .focus { scroll-margin-top: 12px; }
+.sum { scroll-margin-top: 12px; }
 .paper textarea { display: block; width: 100%; height: 100%; resize: none; border: 0; background: transparent; padding: 0 4px; color: var(--ink); font: 20px/40px var(--ko); }
-canvas { position: absolute; left: 0; top: 0; }
+/* 곱하기로 겹치면 형광펜 아래 글자가 흐려지지 않고 까맣게 남는다 */
+canvas { position: absolute; left: 0; top: 0; mix-blend-mode: multiply; }
 canvas.live { touch-action: pan-x pan-y; cursor: crosshair; }
 body:not(.typing) .paper { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body.typing canvas { pointer-events: none; }
@@ -152,8 +151,6 @@ body.typing .paper textarea { position: relative; z-index: 2; }
 .block { background: #fff; border-radius: 12px; padding: 20px 24px; margin-top: 18px; }
 .block h2 { font-size: 18px; margin: 0 0 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.dot, .dot:not(:disabled):hover { width: 44px; padding: 0; background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
-.dot.on, .dot.on:not(:disabled):hover { background: var(--accent); color: #fff; box-shadow: none; }
 .focus { margin-top: 26px; }
 .focus header { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; margin-bottom: 8px; }
 .focus header b { font-size: 17px; }
@@ -195,6 +192,6 @@ dialog h2 { margin: 0 0 8px; font-size: 19px; }
 @media (max-width: 640px) {
   .today { grid-template-columns: 1fr; }
   .saved { display: none; } .saved.bad { display: inline; }
-  .tools { flex-wrap: wrap; } .tabs { overflow-x: auto; } .tabs button { min-width: 92px; }
+  .tools { flex-wrap: wrap; } .tabs { grid-column: 1 / -1; order: 1; width: auto; max-width: none; margin: 2px 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -19,12 +19,13 @@
     <span id="streak" class="streak"></span>
   </div>
   <div id="docTitle" class="doc"></div>
+  <nav class="tabs" id="steps" aria-label="공부 순서"></nav>
   <div class="side right">
     <span id="saved" class="saved" role="status"></span>
+    <button type="button" class="plain icon" id="lock" aria-label="확대 크기 잠금" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6z"/><path class="open" d="M8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2"/><path class="shut" d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button>
     <button id="menuBtn" type="button" class="plain icon" aria-label="메뉴"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
 </header>
-<nav class="tabs" id="steps" aria-label="공부 순서"></nav>
 <div class="tools" id="tools" role="toolbar" aria-label="필기 도구">
   <button type="button" class="icon" data-tool="pen" aria-label="펜"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.8L16.5 4a1.8 1.8 0 0 1 2.6 0l.9.9a1.8 1.8 0 0 1 0 2.6L8.8 18.8 4 20zM14.5 6l3.5 3.5"/></svg></button>
   <button type="button" class="icon" data-tool="hl" aria-label="형광펜"><svg viewBox="0 0 24 24"><path d="M9 14l-2.5 2.5V19H10l1.5-1.5M9 14l7.5-9 3.5 3.5-8.5 8M9 14l2.5 3M4 22h16"/></svg></button>
@@ -37,8 +38,6 @@
   <span id="colors" class="group"></span>
   <span class="sep"></span>
   <span id="widths" class="group"></span>
-  <span class="grow"></span>
-  <button type="button" class="icon" id="lock" aria-label="확대 크기 잠금" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6z"/><path class="open" d="M8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2"/><path class="shut" d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button>
 </div>
 </div>
 <main id="main"></main>

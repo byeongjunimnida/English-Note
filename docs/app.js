@@ -72,7 +72,7 @@
   let saveTimer;
   const saveState = (bad) => {
     $("saved").className = bad ? "saved bad" : "saved";
-    $("saved").textContent = bad ? "저장 안 됨" : "저장됨 ✓ " + new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+    $("saved").textContent = bad ? "저장 안 됨" : "저장됨 ✓";
   };
   const flush = async () => {
     clearTimeout(saveTimer);
@@ -136,8 +136,7 @@
   });
   const drawTools = () => {
     const inks = ["read", "focus"].includes(view);
-    $("tools").hidden = !isNote(view);
-    $("tools").classList.toggle("bare", !inks);   // 펜이 없는 화면에는 잠금만 남긴다
+    $("tools").hidden = !inks;
     document.body.classList.toggle("typing", inks && pen.tool === "type");
     for (const b of $("tools").querySelectorAll("[data-tool]")) {
       b.hidden = view === "read" ? b.dataset.tool === "type" && !summing : b.dataset.tool === "hl";
@@ -364,7 +363,12 @@
     const paint = () => {
       b.lastChild.textContent = summing ? "요약 접기" : "요약하기";
       if (!summing) { box.replaceChildren(); return; }
-      sheet ||= ink(el("article", "paper", textArea("area long", "내 요약", S.recall)), S.recall, changed);
+      if (!sheet) {
+        const area = textArea("area long", "내 요약", S.recall);
+        const low = Math.max(0, ...S.recall.strokes.flatMap((s) => s.p.filter((_, i) => i % 3 === 1)));
+        area.style.height = Math.max(5, Math.ceil((low - 40) / 40)) * 40 + "px";   // 다섯 줄. 예전에 더 길게 쓴 글은 다 보이게 늘린다
+        sheet = ink(el("article", "paper", area), S.recall, changed);
+      }
       box.replaceChildren(...head("내 요약", "무슨 이야기였는지, 왜 그런지, 결론은 무엇인지 적어 보세요. 한국어도 괜찮습니다."), sheet.fit);
       sheet.layout();
     };
@@ -383,20 +387,10 @@
     : P.hard.includes(n) ? "헷갈리기 쉬운 문장이에요" : "";
   const viewFocus = (w) => {
     w.append(...head("한 문장씩 자세히", "끊어 읽고 해석을 적은 뒤 정답을 확인하세요. 다르게 이해한 곳은 빨간 펜으로 고칩니다."));
-    const row = el("div", "chips", "문장 바로 가기"), list = P.sentences.map((_, i) => {
-      const n = i + 1, b = btn(String(n), () => card.scrollIntoView({ behavior: "smooth" }));
-      const seen = () => {                     // 정답까지 본 문장은 검게 채운다
-        const on = S.focus[n]?.stage === 2;
-        b.classList.toggle("on", on); b.setAttribute("aria-label", `${n}번 문장${on ? ", 정답 확인함" : ""}`);
-      };
-      const card = focusCard(n, seen);
-      b.className = "dot"; seen(); row.append(b);
-      return card;
-    });
-    w.append(row, ...list);
+    w.append(...P.sentences.map((_, i) => focusCard(i + 1)));
   };
-  const focusCard = (n, onSeen) => {
-    const [en, , ko, why, tag, words] = P.sentences[n - 1];
+  const focusCard = (n) => {
+    const [en, ko, why, tag, words] = P.sentences[n - 1];
     const F = S.focus[n] ||= { ...pad(), stage: 0 };
     F.note ||= pad();
     const line = el("p", "en", plain(en)); line.lang = "en";
@@ -424,7 +418,7 @@
         if (!wrote(F)) { toast("먼저 표시하거나 해석을 적어 주세요."); return; }
         folded = false;
         if (F.stage < 2) {                     // 처음 볼 때는 고쳐 쓰기 좋게 빨간 펜으로 바꾼다
-          F.stage = 2; pen.penColor = PEN[2][1]; changed(); drawTools(); onSeen();
+          F.stage = 2; pen.penColor = PEN[2][1]; changed(); drawTools();
           toast("다르게 이해한 곳을 빨간 펜으로 고쳐 보세요.");
         }
         paint();
@@ -437,7 +431,7 @@
   // 4. 다시 읽기
   const viewReread = (w) => {
     w.append(...head("번역하지 않고 다시 읽기", "한국어로 옮기지 말고 영어 순서대로 내용을 떠올리며 끝까지 읽어 보세요."));
-    const all = el("section", "block", el("h2", "", "전체 해석"), ...P.sentences.map((s) => el("p", "", s[2])));
+    const all = el("section", "block", el("h2", "", "전체 해석"), ...P.sentences.map((s) => el("p", "", s[1])));
     all.hidden = true;
     const b = btn("전체 해석 보기", () => { all.hidden = !all.hidden; b.lastChild.textContent = all.hidden ? "전체 해석 보기" : "전체 해석 가리기"; }, "", "eye");
     w.append(el("article", "block clean", passageText(false)), foot(b), all);
@@ -473,8 +467,9 @@
     const inNote = isNote(view), up = parent();
     $("back").lastChild.textContent = up === "topic" ? topic : up === "all" ? "전체보기" : "처음";
     $("back").hidden = view === "home";
-    $("steps").hidden = !inNote;
-    $("docTitle").textContent = inNote ? P.ask : view === "review" ? "문장 복습" : view === "home" ? "English Note" : "";
+    $("steps").hidden = $("lock").hidden = !inNote;
+    $("docTitle").hidden = inNote;
+    $("docTitle").textContent = view === "review" ? "문장 복습" : view === "home" ? "English Note" : "";
     $("steps").replaceChildren(...STEPS.slice(1).map(([k, name]) => {
       const b = btn(name, () => go(k));
       if (k === view) b.setAttribute("aria-current", "step");
@@ -484,7 +479,7 @@
     if (!set.has(day(d))) d.setDate(d.getDate() - 1);
     let run = 0;
     while (set.has(day(d))) { run++; d.setDate(d.getDate() - 1); }
-    $("streak").textContent = run ? `${run}일 연속` : "";
+    $("streak").textContent = run && !inNote ? `${run}일 연속` : "";
     return run;
   };
   // 노트 화면 확대. 브라우저 확대를 쓰면 도구 줄까지 커지므로 본문만 키운다.
